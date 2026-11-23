@@ -19,6 +19,7 @@ Tufted Blog Template 构建脚本
     uv run build.py clean       # 清理生成的文件
     uv run build.py preview     # 启动本地预览服务器（默认端口 8000）
     uv run build.py preview -p 3000  # 使用自定义端口
+    uv run build.py watch       # 启动预览，并在文件变化时自动构建
     uv run build.py --help      # 显示帮助信息
 
 增量编译选项:
@@ -34,21 +35,27 @@ Tufted Blog Template 构建脚本
 """
 
 import argparse
-import hashlib
+import json
+import logging
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
 import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from hashlib import sha256
 from html import escape
 from html.parser import HTMLParser
-from pathlib import Path
-from typing import Literal
-from urllib.parse import urljoin, urlsplit
+from pathlib import Path, PureWindowsPath
+from stat import S_ISREG
+from typing import Literal, TypedDict
+from urllib.parse import quote, urljoin, urlsplit
 
 # ============================================================================
 # 配置
@@ -58,6 +65,7 @@ CONTENT_DIR = Path("content")  # 源文件目录
 SITE_DIR = Path("_site")  # 输出目录
 ASSETS_DIR = Path("assets")  # 静态资源目录
 CONFIG_FILE = Path("config.typ")  # 全局配置文件
+TAG_CACHE_DIR = Path("target/tufted-tags")
 MATHML_MIN_TYPST_VERSION = (0, 15, 0)
 
 
@@ -113,7 +121,7 @@ class HTMLMetadataParser(HTMLParser):
                 self._in_title = True
             case "meta":
                 name = attrs_dict.get("name", "")
-                if name in {"description", "date"}:
+                if name in {"description", "date", "article-tags", "tag-index"}:
                     self.metadata[name] = attrs_dict.get("content", "")
             case "link":
                 if attrs_dict.get("rel") == "canonical":
@@ -378,41 +386,6 @@ def needs_rebuild(
     return False
 
 
-# 站点外壳引用的样式与脚本。它们的改动会影响每一个页面，
-# 因此既列为公共依赖（触发重编译），也参与 asset-version 哈希。
-SHELL_ASSETS = (
-    Path("assets/tufted.css"),
-    Path("assets/theme.css"),
-    Path("assets/fonts.css"),
-    Path("assets/custom.css"),
-    Path("assets/site.css"),
-    Path("assets/site.js"),
-)
-
-
-def asset_version() -> str:
-    """
-    计算站点外壳资源的内容哈希，用作 `?v=` 查询串。
-
-    GitHub Pages 对 CSS 的缓存是 4 小时，对 HTML 只有 10 分钟。两者错配时
-    回访者会拿到「新 HTML + 旧 CSS」—— 新加的类没有对应规则，页面就会走形
-    （例如 logo 图片回落到原图尺寸铺满屏幕）。把内容哈希写进 URL 后，
-    样式一改地址就变，缓存自然失效。
-
-    返回:
-        str: 8 位十六进制摘要；资源缺失时返回空串（退化为不带版本号）
-    """
-    digest = hashlib.sha256()
-    found = False
-    for path in SHELL_ASSETS:
-        if not path.exists():
-            continue
-        found = True
-        digest.update(path.as_posix().encode("utf-8"))
-        digest.update(path.read_bytes())
-    return digest.hexdigest()[:8] if found else ""
-
-
 def find_common_dependencies() -> list[Path]:
     """
     查找所有文件的公共依赖（如 config.typ）。
@@ -425,11 +398,6 @@ def find_common_dependencies() -> list[Path]:
     # config.typ 是全局配置，修改后所有页面都需要重建
     if CONFIG_FILE.exists():
         common_deps.append(CONFIG_FILE)
-
-    # 样式与脚本由每个页面引用，改动后所有页面都要重建（版本号也随之变化）
-    for path in SHELL_ASSETS:
-        if path.exists():
-            common_deps.append(path)
 
     # 可以在这里添加其他公共依赖
     # 例如：查找 content/_* 目录下的模板文件
@@ -477,6 +445,14 @@ def get_file_output_path(typ_file: Path, type: Literal["pdf", "html"]) -> Path:
     return SITE_DIR / relative_path.with_suffix(f".{type}")
 
 
+def get_html_route(output: Path) -> str:
+    """Return the unescaped site path, keeping .html on standalone pages."""
+    relative = output.relative_to(SITE_DIR).as_posix()
+    return "/" + (
+        relative.removesuffix("index.html") if output.name == "index.html" else relative
+    )
+
+
 def run_typst_command(args: list[str]) -> bool:
     """
     运行 typst 命令。
@@ -521,6 +497,8 @@ def _compile_files(
     common_deps: list[Path],
     get_output_path_func,
     build_args_func,
+    *,
+    output_needs_refresh: Callable[[Path], bool] | None = None,
 ) -> BuildStats:
     """
     通用文件编译函数，减少重复代码。
@@ -531,6 +509,7 @@ def _compile_files(
         common_deps: 公共依赖列表
         get_output_path_func: 获取输出路径的函数
         build_args_func: 构建编译参数的函数
+        output_needs_refresh: 可选的产物刷新条件，用于检查标签链接等构建数据
 
     返回:
         BuildStats: 构建统计信息
@@ -541,7 +520,11 @@ def _compile_files(
         output_path = get_output_path_func(typ_file)
 
         # 增量编译检查
-        if not force and not needs_rebuild(typ_file, output_path, common_deps):
+        if (
+            not force
+            and not needs_rebuild(typ_file, output_path, common_deps)
+            and not (output_needs_refresh and output_needs_refresh(output_path))
+        ):
             stats.skipped += 1
             continue
 
@@ -559,138 +542,390 @@ def _compile_files(
     return stats
 
 
-# 匹配 HTML 里指向站点本地 css/js 的引用（相对路径，非 http/data）
-_LOCAL_CSS_RE = re.compile(
-    r'(<link\b[^>]*?\bhref=")(/[^"?#]+\.css)(")',
-    re.IGNORECASE,
+# Treat literal settings as hints. Skip comments, raw examples and string literals.
+TAG_INDEX_HINT = re.compile(
+    r"(?<!`)(?P<ticks>`+)(?!`)[\s\S]*?(?<!`)(?P=ticks)(?!`)"
+    r"|/\*[\s\S]*?\*/|//[^\n]*"
+    r'|(?<![\w-])tag-index\s*:\s*"(?P<scope>[^"\\]*)"(?=\s*[,\)])'
+    r'|"(?:\\.|[^"\\])*"'
 )
-_LOCAL_JS_RE = re.compile(
-    r'(<script\b[^>]*?\bsrc=")(/[^"?#]+\.js)(")',
-    re.IGNORECASE,
-)
-# 已经带 ?v= 的引用不再重复处理
-_ALREADY_VERSIONED = re.compile(r"\?v=[0-9a-f]{8}$")
+TAG_ID = re.compile(r"[\w-]+(?:/[\w-]+)*")
 
 
-def stamp_asset_urls(version: str | None = None) -> int:
-    """
-    为 _site 下所有 HTML 的本地 css/js 引用追加 `?v=<内容哈希>`。
+def valid_tag_scope(scope: str) -> bool:
+    return (
+        scope.startswith("/")
+        and scope.endswith("/")
+        and not any(part in {".", ".."} for part in scope.split("/"))
+        and "\\" not in scope
+        and "//" not in scope
+        and not PureWindowsPath(scope.strip("/")).drive
+    )
 
-    上游 tufted-web 直接把 tufted.css、theme.css 与 assets/scripts/*.js
-    写进 HTML，config.typ 无法给它们加版本号，所以统一在编译后处理。
-    已带 ?v= 的链接会被跳过，因此重复运行是幂等的。
 
-    参数:
-        version: 版本号；省略时按当前 assets/ 内容计算
+def save_tag_data(path: Path, data: object) -> Path:
+    encoded = json.dumps(data, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    if not path.exists() or path.read_bytes() != encoded:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(encoded)
+    return path
 
-    返回:
-        int: 被改写的 HTML 文件数
-    """
-    version = version or asset_version()
-    if not version:
-        return 0
 
-    changed = 0
-    for html_file in SITE_DIR.rglob("*.html"):
-        try:
-            text = html_file.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
+def tag_page_data(output: Path, data: object) -> Path:
+    key = sha256(output.as_posix().encode("utf-8")).hexdigest()
+    return save_tag_data(TAG_CACHE_DIR / "pages" / (key + ".json"), data)
+
+
+@dataclass
+class TaggedPost:
+    path: str
+    title: str
+    date: str
+    tags: list[dict[str, str]]
+
+    @property
+    def url(self) -> str:
+        return quote(self.path, safe="/")
+
+
+class TagGroup(TypedDict):
+    id: str
+    name: str
+    url: str
+    posts: list[dict[str, str]]
+
+
+def group_tags(posts: list[TaggedPost], scope: str) -> list[TagGroup]:
+    """Group each article once per label, reusing the date order for every archive."""
+    groups: dict[str, TagGroup] = {}
+    for post in posts:
+        if not post.path.startswith(scope):
             continue
+        entry = {"title": post.title, "date": post.date, "url": post.url}
+        for tag in post.tags:
+            key, name = tag["key"], tag["name"]
+            if key not in groups:
+                slug = tag["id"]
+                if not TAG_ID.fullmatch(slug):
+                    raise ValueError(f"Invalid tag archive ID: {slug}")
+                groups[key] = {
+                    "id": slug,
+                    "name": name,
+                    "url": quote(f"{scope}tags/{slug}/", safe="/"),
+                    "posts": [],
+                }
+            group = groups[key]
+            group["name"] = min(name, group["name"])
+            group["posts"].append(entry)
+    return [groups[key] for key in sorted(groups)]
 
-        def add_version(match: re.Match) -> str:
-            prefix, url, quote = match.group(1), match.group(2), match.group(3)
-            if _ALREADY_VERSIONED.search(url):
-                return match.group(0)
-            return f"{prefix}{url}?v={version}{quote}"
 
-        new_text = _LOCAL_CSS_RE.sub(add_version, text)
-        new_text = _LOCAL_JS_RE.sub(add_version, new_text)
-
-        if new_text != text:
-            try:
-                html_file.write_text(new_text, encoding="utf-8")
-            except OSError:
-                continue
-            changed += 1
-
-    return changed
+def html_compile_args(
+    source: Path, output: Path, scope_file: Path, *inputs: str
+) -> list[str]:
+    route = get_html_route(output)
+    page_path = (
+        route.strip("/")
+        if output.name == "index.html"
+        else route[1:].removesuffix(".html")
+    )
+    return [
+        "compile",
+        "--root",
+        ".",
+        "--font-path",
+        str(ASSETS_DIR),
+        "--features",
+        "html",
+        "--format",
+        "html",
+        "--input",
+        f"page-path={page_path}",
+        "--input",
+        f"tag-page-path={route}",
+        "--input",
+        f"tag-scopes=/{scope_file.as_posix()}",
+        *[arg for value in inputs for arg in ("--input", value)],
+        str(source),
+        str(output),
+    ]
 
 
 def build_html(force: bool = False) -> bool:
-    """
-    编译所有 .typ 文件为 HTML（文件名中包含 PDF 的除外）。
-
-    参数:
-        force: 是否强制重建所有文件
-    """
+    """Compile articles first, then render indexes and archives from their metadata."""
     SITE_DIR.mkdir(parents=True, exist_ok=True)
+    outputs = {
+        source: get_file_output_path(source, "html")
+        for source in find_typ_files()
+        if "pdf" not in source.stem.lower()
+    }
+    try:
+        known_path = TAG_CACHE_DIR / "indexes.json"
+        have_known_indexes = known_path.exists()
+        known = (
+            json.loads(known_path.read_text(encoding="utf-8"))
+            if have_known_indexes
+            else {}
+        )
+        hints = {}
+        for source, output in outputs.items():
+            candidates = {
+                match["scope"]
+                for match in TAG_INDEX_HINT.finditer(source.read_text(encoding="utf-8"))
+                if match["scope"] and valid_tag_scope(match["scope"])
+            }
+            hint = known.get(source.as_posix())
+            if len(candidates) == 1 and (
+                not have_known_indexes
+                or get_file_mtime(source) > get_file_mtime(output)
+            ):
+                hint = candidates.pop()
+            if hint and valid_tag_scope(hint):
+                hints[source] = hint
+        initial_scopes = sorted(set(hints.values()))
+        scope_file = save_tag_data(TAG_CACHE_DIR / "scopes.json", initial_scopes)
+        common_deps = [
+            *find_common_dependencies(),
+            *Path("tufted-lib").rglob("*.typ"),
+            Path(__file__),
+        ]
+        compiled = set()
 
-    typ_files = find_typ_files()
+        def article_args(source: Path, output: Path) -> list[str]:
+            compiled.add(source)
+            return html_compile_args(source, output, scope_file)
 
-    # 排除标记为 PDF 的文件
-    html_files = [f for f in typ_files if "pdf" not in f.stem.lower()]
+        scope_mtime = get_file_mtime(scope_file)
 
-    if not html_files:
-        print("  ⚠️ 未找到任何 HTML 文件。")
+        def refresh_article_links(output: Path) -> bool:
+            return scope_mtime > get_file_mtime(output) and bool(
+                parse_html_metadata(output).get("article-tags")
+            )
+
+        print("正在构建 HTML 文件...")
+        stats = _compile_files(
+            [source for source in outputs if source not in hints],
+            force,
+            common_deps,
+            outputs.__getitem__,
+            article_args,
+            output_needs_refresh=refresh_article_links,
+        )
+        print(f"✅ HTML 构建完成。{stats.format_summary()}")
+        if stats.has_failures:
+            return False
+        metadata = {
+            source: parse_html_metadata(output)
+            for source, output in outputs.items()
+            if source not in hints
+        }
+        return build_tags(
+            outputs,
+            hints,
+            metadata,
+            compiled,
+            initial_scopes,
+            scope_file,
+            common_deps,
+            force,
+        )
+    except (OSError, ValueError) as error:
+        print(f"❌ 标签构建失败: {error}")
+        return False
+
+
+def build_tags(
+    outputs: dict[Path, Path],
+    hints: dict[Path, str],
+    metadata: dict[Path, dict[str, str]],
+    compiled: set[Path],
+    initial_scopes: list[str],
+    scope_file: Path,
+    common_deps: list[Path],
+    force: bool,
+) -> bool:
+    manifest = TAG_CACHE_DIR / "pages.json"
+    previous = (
+        set(json.loads(manifest.read_text(encoding="utf-8")))
+        if manifest.exists()
+        else set()
+    )
+    jobs = []
+
+    def schedule(
+        source: Path,
+        output: Path,
+        deps: list[Path],
+        *inputs: str,
+        force_page: bool = False,
+    ) -> bool:
+        if not force_page and not needs_rebuild(source, output, common_deps + deps):
+            return False
+        output.parent.mkdir(parents=True, exist_ok=True)
+        jobs.append(html_compile_args(source, output, scope_file, *inputs))
         return True
 
-    print("正在构建 HTML 文件...")
+    def run_jobs() -> bool:
+        if not jobs:
+            return True
+        with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as executor:
+            results = list(executor.map(run_typst_command, jobs))
+        jobs.clear()
+        return all(results)
 
-    # 获取公共依赖
-    common_deps = find_common_dependencies()
+    def verified_indexes() -> dict[Path, str]:
+        indexes = {
+            source: scope
+            for source, meta in metadata.items()
+            if (scope := meta.get("tag-index"))
+        }
+        if any(not valid_tag_scope(scope) for scope in indexes.values()):
+            raise ValueError("tag-index must be a site-root directory, e.g. /Blog/")
+        if len(indexes) != len(set(indexes.values())):
+            raise ValueError("Each tag-index directory must have only one index page")
+        return indexes
 
-    def build_html_args(typ_file: Path, output_path: Path) -> list[str]:
-        """构建 HTML 编译参数"""
-        try:
-            rel_path = typ_file.relative_to(CONTENT_DIR)
+    # Confirm hints before publishing archives. Only an incorrect hint or dynamic
+    # configuration needs a second iteration.
+    rendered = set()
+    compiled_count = 0
+    for _ in range(3):
+        indexes = verified_indexes() | {
+            source: scope for source, scope in hints.items() if source not in metadata
+        }
+        scopes = sorted(set(indexes.values()))
+        save_tag_data(scope_file, scopes)
+        posts = []
+        for source, meta in metadata.items():
+            tags = json.loads(meta.get("article-tags") or "[]")
+            if tags and source not in indexes:
+                posts.append(
+                    TaggedPost(
+                        get_html_route(outputs[source]),
+                        meta.get("title", ""),
+                        meta.get("date", ""),
+                        tags,
+                    )
+                )
+        posts.sort(key=lambda post: (post.date, post.url), reverse=True)
+        groups = {scope: group_tags(posts, scope) for scope in scopes}
+        navigation = {
+            scope: [
+                {
+                    "id": group["id"],
+                    "name": group["name"],
+                    "url": group["url"],
+                    "count": len(group["posts"]),
+                }
+                for group in groups[scope]
+            ]
+            for scope in scopes
+        }
+        nav_files = {}
+        for source, scope in indexes.items():
+            output = outputs[source]
+            nav = tag_page_data(output, {"scope": scope, "items": navigation[scope]})
+            nav_files[source] = nav
+            if schedule(
+                source,
+                output,
+                [nav],
+                f"tag-navigation=/{nav.as_posix()}",
+                force_page=(source not in rendered and (force or source in compiled)),
+            ):
+                rendered.add(source)
+        compiled_count += len(jobs)
+        if not run_jobs():
+            return False
+        for source in indexes:
+            metadata[source] = parse_html_metadata(outputs[source])
+        if verified_indexes() == indexes:
+            break
+    else:
+        raise ValueError("Tag index configuration changed during rendering")
 
-            if rel_path.name == "index.typ":
-                # index.typ uses the parent directory name as the path
-                # content/Blog/index.typ -> "Blog"
-                # content/index.typ -> "" (Homepage)
-                page_path = rel_path.parent.as_posix()
-                if page_path == ".":
-                    page_path = ""
-            else:
-                # Common files use the filename as the path
-                # content/about.typ -> "about"
-                page_path = rel_path.with_suffix("").as_posix()
-        except ValueError:
-            page_path = ""
+    # Apply authoritative scopes to articles affected by a speculative scope.
+    if scopes != initial_scopes:
+        for source, meta in metadata.items():
+            if meta.get("article-tags") and source not in indexes:
+                schedule(source, outputs[source], [scope_file], force_page=True)
 
-        return [
-            "compile",
-            "--root",
-            ".",
-            "--font-path",
-            str(ASSETS_DIR),
-            "--features",
-            "html",
-            "--format",
-            "html",
-            "--input",
-            f"page-path={page_path}",
-            str(typ_file),
-            str(output_path),
-        ]
-
-    stats = _compile_files(
-        html_files,
-        force,
-        common_deps,
-        lambda typ_file: get_file_output_path(typ_file, "html"),
-        build_html_args,
+    protected = set(outputs.values())
+    planned = set()
+    for source, scope in indexes.items():
+        nav = nav_files[source]
+        index_url = quote(get_html_route(outputs[source]), safe="/")
+        for group in groups[scope]:
+            destination = (
+                SITE_DIR / scope.strip("/") / "tags" / group["id"] / "index.html"
+            )
+            relative = destination.relative_to(SITE_DIR)
+            static = CONTENT_DIR / relative
+            static_asset = (
+                relative.parts[0] == "assets"
+                and (ASSETS_DIR.joinpath(*relative.parts[1:])).is_file()
+            )
+            if (
+                destination in protected
+                or static.is_file()
+                or static_asset
+                or destination.as_posix() in planned
+                or (destination.exists() and destination.as_posix() not in previous)
+            ):
+                raise ValueError(
+                    f"Tag archive would overwrite an existing page: {destination}"
+                )
+            planned.add(destination.as_posix())
+            state = tag_page_data(
+                destination, {"scope": scope, "group": group, "index-url": index_url}
+            )
+            schedule(
+                source,
+                destination,
+                [nav, state],
+                f"tag-navigation=/{nav.as_posix()}",
+                f"tag-archive=/{state.as_posix()}",
+                force_page=force,
+            )
+    if jobs:
+        save_tag_data(manifest, sorted(previous | planned))
+        compiled_count += len(jobs)
+        if not run_jobs():
+            return False
+    removed = 0
+    for old in sorted(previous - planned):
+        path = Path(old)
+        if (
+            path in protected
+            or not path.is_relative_to(SITE_DIR)
+            or ".." in path.parts
+            or path == SITE_DIR
+        ):
+            continue
+        relative = path.relative_to(SITE_DIR)
+        if (CONTENT_DIR / relative).is_file() or (
+            relative.parts[0] == "assets"
+            and ASSETS_DIR.joinpath(*relative.parts[1:]).is_file()
+        ):
+            continue
+        if path.exists():
+            path.unlink()
+            removed += 1
+        parent = path.parent
+        while parent != SITE_DIR and parent.exists() and not any(parent.iterdir()):
+            parent.rmdir()
+            parent = parent.parent
+    save_tag_data(manifest, sorted(planned))
+    save_tag_data(
+        TAG_CACHE_DIR / "indexes.json",
+        {source.as_posix(): scope for source, scope in indexes.items()},
     )
-
-    # 给本地 css/js 的引用加上内容哈希。放在编译之后统一处理，是因为
-    # tufted.css、theme.css 与 assets/scripts/* 由上游模板直接写进 HTML，
-    # config.typ 拿不到它们，只有在这里做才能覆盖全。
-    versioned = stamp_asset_urls()
-
-    print(f"✅ HTML 构建完成。{stats.format_summary()}")
-    if versioned:
-        print(f"  🔖 已为 {versioned} 个 HTML 文件的样式/脚本加版本号")
-    return not stats.has_failures
+    if compiled_count or removed:
+        print(
+            f"✅ 标签聚合完成: {len(indexes)} 个索引，{len(planned)} 个标签页，"
+            f"编译: {compiled_count}，清理: {removed}"
+        )
+    return True
 
 
 def build_pdf(force: bool = False) -> bool:
@@ -735,47 +970,6 @@ def build_pdf(force: bool = False) -> bool:
 
     print(f"✅ PDF 构建完成。{stats.format_summary()}")
     return not stats.has_failures
-
-
-FONT_CHARSET_FILE = Path("tools/font-charset.txt")
-FONT_BUILD_SCRIPT = Path("tools/build_fonts.py")
-
-
-def check_font_coverage() -> bool:
-    """
-    检查内容里的字符是否都在手写字体的子集里。
-
-    中文字体按 tools/font-charset.txt 做子集后只有约 870 KB；如果新文章用到
-    集合外的字，浏览器会回退到系统字体，正文出现「混排」的空洞。这里只做
-    提示、不判失败 —— 缺字不影响构建，但值得重跑一次字体脚本。
-
-    返回:
-        bool: 无缺字时 True（便于与其他步骤并列调用）。
-    """
-    if not FONT_CHARSET_FILE.exists():
-        print(f"  ⚠ 未找到字体字符集 {FONT_CHARSET_FILE}，跳过检查。")
-        return True
-
-    known = set(FONT_CHARSET_FILE.read_text(encoding="utf-8"))
-    used: set[str] = set()
-    for typ_file in CONTENT_DIR.rglob("*.typ"):
-        used.update(typ_file.read_text(encoding="utf-8"))
-
-    missing = {
-        char
-        for char in used
-        if char.isprintable() and char not in known
-    }
-    if not missing:
-        return True
-
-    sample = "".join(sorted(missing)[:40])
-    print(f"  ⚠ 有 {len(missing)} 个字符不在手写字体子集里：{sample}")
-    print(
-        "    重新生成字体（并把新字加入 tools/font-charset.txt）:"
-        f" uv run --with fonttools --with brotli python3 {FONT_BUILD_SCRIPT}"
-    )
-    return True
 
 
 def copy_assets() -> bool:
@@ -854,23 +1048,24 @@ def copy_content_assets(force: bool = False) -> bool:
 
 def clean() -> bool:
     """
-    清理生成的文件。
+    清理网站产物和标签构建缓存。
     """
     print("正在清理生成的文件...")
 
-    if not SITE_DIR.exists():
-        print(f"  输出目录 {SITE_DIR} 不存在，无需清理。")
-        return True
-
     try:
-        # 删除 _site 目录下的所有内容
-        for item in SITE_DIR.iterdir():
-            if item.is_dir():
-                shutil.rmtree(item)
-            else:
-                item.unlink()
+        if SITE_DIR.exists():
+            for item in SITE_DIR.iterdir():
+                if item.is_dir():
+                    shutil.rmtree(item)
+                else:
+                    item.unlink()
+            print(f"  ✅ 已清理 {SITE_DIR}/ 目录。")
+        else:
+            print(f"  输出目录 {SITE_DIR} 不存在。")
 
-        print(f"  ✅ 已清理 {SITE_DIR}/ 目录。")
+        if TAG_CACHE_DIR.exists():
+            shutil.rmtree(TAG_CACHE_DIR)
+            print(f"  ✅ 已清理 {TAG_CACHE_DIR}/ 目录。")
         return True
     except OSError as e:
         print(f"  ❌ 清理失败: {e}")
@@ -914,7 +1109,9 @@ def preview(port: int = 8000, open_browser_flag: bool = True) -> bool:
             ["uvx", "livereload", str(SITE_DIR), "-p", str(port)],
             check=False,
         )
-        return result.returncode == 0
+        if result.returncode in (0, -signal.SIGINT, 128 + signal.SIGINT):
+            return True
+        print("  livereload 已退出，尝试 Python http.server...")
     except FileNotFoundError:
         print("  未找到 uv，尝试 Python http.server...")
     except KeyboardInterrupt:
@@ -1586,7 +1783,6 @@ def build(force: bool = False) -> bool:
 
     results.append(copy_assets())
     results.append(copy_content_assets(force))
-    results.append(check_font_coverage())
 
     if site_url := get_site_url():
         results.append(generate_sitemap(site_url))
@@ -1607,8 +1803,71 @@ def build(force: bool = False) -> bool:
 
 
 # ============================================================================
-# 命令行接口
+# 监听与命令行接口
 # ============================================================================
+
+
+def watch_snapshot() -> dict[Path, tuple[int, int]]:
+    """Record the mtime and size of site inputs without scanning build outputs."""
+    files = [CONFIG_FILE]
+    for directory in (CONTENT_DIR, ASSETS_DIR, Path("tufted-lib")):
+        files.extend(directory.rglob("*"))
+
+    snapshot = {}
+    for path in files:
+        try:
+            info = path.stat()
+        except FileNotFoundError:
+            # An editor may replace a file between listing and statting it.
+            continue
+        if S_ISREG(info.st_mode):
+            snapshot[path] = (info.st_mtime_ns, info.st_size)
+    return snapshot
+
+
+def watch(port: int = 8000, open_browser_flag: bool = True) -> bool:
+    """Build once, then rebuild on input changes while preview is running."""
+    stop = threading.Event()
+    snapshot = watch_snapshot()
+    sources = set(find_typ_files())
+
+    def rebuild() -> None:
+        nonlocal sources
+        try:
+            current = set(find_typ_files())
+            for source in sources - current:
+                kind = "pdf" if "pdf" in source.stem.lower() else "html"
+                get_file_output_path(source, kind).unlink(missing_ok=True)
+            sources = current
+            build()
+        except Exception:
+            logging.getLogger(__name__).exception("❌ 自动构建失败")
+
+    def watch_changes() -> None:
+        nonlocal snapshot
+        pending = False
+        while not stop.wait(0.25):
+            try:
+                current = watch_snapshot()
+            except OSError as error:
+                print(f"⚠ 无法扫描构建输入: {error}")
+                continue
+            if current != snapshot:
+                snapshot = current
+                pending = True
+            elif pending:
+                pending = False
+                rebuild()
+
+    rebuild()
+    print("👀 正在监听 content/、assets/、tufted-lib/ 和 config.typ（按 Ctrl+C 停止）")
+    worker = threading.Thread(target=watch_changes)
+    worker.start()
+    try:
+        return preview(port, open_browser_flag)
+    finally:
+        stop.set()
+        worker.join()
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -1648,14 +1907,20 @@ def create_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("assets", help="仅复制静态资源")
     subparsers.add_parser("clean", help="清理生成的文件")
 
-    preview_parser = subparsers.add_parser("preview", help="启动本地预览服务器")
-    preview_parser.add_argument(
-        "-p", "--port", type=int, default=8000, help="服务器端口号（默认: 8000）"
-    )
-    preview_parser.add_argument(
-        "--no-open", action="store_false", dest="open_browser", help="不自动打开浏览器"
-    )
-    preview_parser.set_defaults(open_browser=True)
+    for command, help_text in (
+        ("preview", "启动本地预览服务器"),
+        ("watch", "启动本地预览服务器并监听源文件变化"),
+    ):
+        serve_parser = subparsers.add_parser(command, help=help_text)
+        serve_parser.add_argument(
+            "-p", "--port", type=int, default=8000, help="服务器端口号（默认: 8000）"
+        )
+        serve_parser.add_argument(
+            "--no-open",
+            action="store_false",
+            dest="open_browser",
+            help="不自动打开浏览器",
+        )
 
     return parser
 
@@ -1672,7 +1937,7 @@ if __name__ == "__main__":
     script_dir = Path(__file__).parent.absolute()
     os.chdir(script_dir)
 
-    if args.command in {"build", "html", "pdf"}:
+    if args.command in {"build", "html", "pdf", "watch"}:
         warn_if_typst_version_is_outdated()
 
     # 获取 force 参数
@@ -1691,9 +1956,9 @@ if __name__ == "__main__":
         case "clean":
             success = clean()
         case "preview":
-            success = preview(
-                getattr(args, "port", 8000), getattr(args, "open_browser", True)
-            )
+            success = preview(args.port, args.open_browser)
+        case "watch":
+            success = watch(args.port, args.open_browser)
         case _:
             print(f"❌ 未知命令: {args.command}")
             success = False
