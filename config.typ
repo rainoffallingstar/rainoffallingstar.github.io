@@ -47,6 +47,7 @@
 #let header-links = (
   "/": { site-logo; site-wordmark },
   "/Timeline/": "时间线",
+  "/Games/": "Games",
   "/Links/": "友链",
   "/About/": "关于",
 )

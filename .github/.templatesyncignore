@@ -14,6 +14,9 @@ README.md
 README_en.md
 CHANGELOG.md
 CHANGELOG_en.md
+# This fork keeps one agent guide (AGENTS.md) and no CLAUDE.md.
+AGENTS.md
+CLAUDE.md
 
 # You can remove the above lines or add new lines based on your needs.
 
@@ -29,4 +32,9 @@ assets/icons/
 assets/site.js
 assets/fonts.css
 assets/fonts/
+assets/games.css
+assets/games.js
 tools/
+docs/
+tests/
+vendor/

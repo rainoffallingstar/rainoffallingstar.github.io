@@ -1,0 +1,3 @@
+[submodule "vendor/sgf2gif"]
+	path = vendor/sgf2gif
+	url = https://github.com/rainoffallingstar/sgf2gif.git
