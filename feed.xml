@@ -5,8 +5,17 @@
     <link>https://blog.rainoffallingstar.com</link>
     <description>笔记、阅读报告与旧存档。凡是过往，皆为序章。</description>
     <language>zh</language>
-    <lastBuildDate>Tue, 17 Nov 2026 09:23:05 +0000</lastBuildDate>
+    <lastBuildDate>Sun, 06 Dec 2026 15:45:11 +0000</lastBuildDate>
     <atom:link href="https://blog.rainoffallingstar.com/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>在OTTER被拒稿之后</title>
+      <link>https://blog.rainoffallingstar.com/Blog/2026-11-26-在OTTER被拒稿之后/</link>
+      <guid isPermaLink="true">https://blog.rainoffallingstar.com/Blog/2026-11-26-在OTTER被拒稿之后/</guid>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 +0000</pubDate>
+      <category>Blog</category>
+      <description>OTTER文稿的第一版，被Bioinformatics正式拒稿了。</description>
+      <content:encoded>&lt;h3&gt;在OTTER被拒稿之后&lt;/h3&gt;&lt;div&gt;&lt;p&gt;&lt;span&gt;rainoffallingstar&lt;/span&gt;&lt;span&gt; · &lt;/span&gt;&lt;time&gt;2026-11-26&lt;/time&gt;&lt;/p&gt;&lt;/div&gt;&lt;p&gt;OTTER文稿的第一版，被Bioinformatics正式拒稿了。&lt;/p&gt;&lt;p&gt;时间是2026年11月22日，星期日。&lt;/p&gt;&lt;p&gt;拒稿之后，第一个说了公道话的是Himm，他说，你的文章怎么办？我看到邮件了。&lt;/p&gt;&lt;p&gt;很尴尬，第一个审稿人不想让你活。&lt;/p&gt;&lt;p&gt;拒稿的核心原因是跟xengsort发生了同期冲突，导致了同期工作间的比较不足，但是显然审稿人1，尽管他很专业，但是情绪激动，并且居高临下的傲慢，用一种我已经看穿你了的态度，轻飘飘的说，我觉得作者的动机不过是想在一个已经过时的CentOS上把他们的流程跑出来，这项工作不具备任何创新性和后续维护可能（大意如此）。带着斩钉截铁的最后判词。&lt;/p&gt;&lt;p&gt;这样的话，对于只有两个审稿人的Bioinformatics来说，OTTER的处境相当不利，以至于直接被拒也丝毫不出意外。在拒稿信的最后，编辑部说，此后不再接收OTTER任何版本的投稿。&lt;/p&gt;&lt;p&gt;在收到信后，Prof Wang只是淡淡的说，被拒了，另一位通讯作者，Prof Zhang 没有任何意见传达给我，Prof Gu 给我发了好长好长的微信语音，言辞恳切，苦口婆心。&lt;/p&gt;&lt;p&gt;时间拖得越久，价值就会越低，这对你是没有好处的，他说。&lt;/p&gt;&lt;p&gt;我也知道这个工作拖了很久很久，但是没有办法，没有人来帮忙推动进度，在很漫长的一段时间里，我时不时把精力花在工程化上，想着更好、更快、更便利的实现，然而别人承诺我的测试总是遥遥无期，到了今年6月份，我终于下定决心把它做完，完完整整的做完，连续跑了3个月，最后完成的那一瞬，终于感到如释重负。&lt;/p&gt;&lt;p&gt;我大概知道OTTER的这个版本可能需要长久的停留在预印本上，短时间内很难找到真正发表的可能，我挣扎着修完跟xengsort之间的比较，大家都在伯仲之间，差距很小，不带任何心情的，我让师妹把这些结果展示给各位Professors，没有任何反馈和意见从师妹那里传来，而问到是否有空继续参与，师妹说不好意思哦最近没有空，我改完了稿子，但是还没有转成换投他处的格式，想着联系说先更新一下预印本，然而消息却是Preprint不必再传。然后我一股脑上线了主页和基准测试，或许是真的觉得心有戚戚然，独怆然而涕下。&lt;/p&gt;&lt;p&gt;能学到东西就好了，博后大哥最后说。&lt;/p&gt;&lt;p&gt;在这件事情上，DeepSeek、ChatGPT和Gemini都是我的心理治疗师，难得的，她们都向我表示了同情。哈吉米（即Gemini）说，既然大家都不着急，那你可以先休息一段时间，慢慢改好了，再顺着自己的本心投出去。&lt;/p&gt;&lt;p&gt;我亦以为然。&lt;/p&gt;&lt;p&gt;大约在一周之后，师妹才告诉我说，Prof Zhang应该现在才认真看修改稿，过了一个下午，Prof Zhang将她的修订版本给师妹，师妹转手给我，段落润色，增加了内容。我又接着修修补补，终于跟师妹说，应是只剩格式的问题了，接下来你来操刀。&lt;/p&gt;&lt;p&gt;说实话，OTTER以后会如何，我不知道。&lt;/p&gt;&lt;p&gt;无论如何，我对他的未来有信心。&lt;/p&gt;&lt;nav aria-label="文章导航"&gt;&lt;a rel="prev" href="https://blog.rainoffallingstar.com/Blog/2026-10-29-恍然如梦/"&gt;&lt;span&gt;← 上一篇&lt;/span&gt;&lt;span&gt;恍然如梦&lt;/span&gt;&lt;span&gt;2026.10.29&lt;/span&gt;&lt;/a&gt;&lt;span aria-hidden="true"&gt;&lt;/span&gt;&lt;/nav&gt;</content:encoded>
+    </item>
     <item>
       <title>恍然如梦</title>
       <link>https://blog.rainoffallingstar.com/Blog/2026-10-29-恍然如梦/</link>
@@ -14,7 +23,7 @@
       <pubDate>Thu, 29 Oct 2026 00:00:00 +0000</pubDate>
       <category>Blog</category>
       <description>忙了很久，终于可以暂时休息一会；高中班群还活着，十年前的事却恍然如梦了。</description>
-      <content:encoded>&lt;h3&gt;恍然如梦&lt;/h3&gt;&lt;div&gt;&lt;p&gt;&lt;span&gt;rainoffallingstar&lt;/span&gt;&lt;span&gt; · &lt;/span&gt;&lt;time&gt;2026-10-29&lt;/time&gt;&lt;/p&gt;&lt;/div&gt;&lt;p&gt;感觉忙了很久&lt;br&gt;终于可以暂时休息一会&lt;/p&gt;&lt;p&gt;突然发现高中班群还活着&lt;br&gt;还发出了各种合照/笑哭&lt;br&gt;斗转星移，沧海桑田&lt;br&gt;明明是十年前的事&lt;br&gt;却是恍然如梦了&lt;/p&gt;&lt;p&gt;回首向来萧瑟处&lt;br&gt;而今迈步从头越&lt;br&gt;青空如梦&lt;br&gt;残阳似血&lt;/p&gt;&lt;p&gt;有时候看着夕阳&lt;br&gt;总会想起指环王的最后一幕&lt;br&gt;「大鹰来了」&lt;/p&gt;&lt;p&gt;醒来会在瑞文戴尔&lt;/p&gt;&lt;nav aria-label="文章导航"&gt;&lt;a rel="prev" href="https://blog.rainoffallingstar.com/Blog/2026-10-27-OTTER-xenograft-multiomics-workflow/"&gt;&lt;span&gt;← 上一篇&lt;/span&gt;&lt;span&gt;OTTER：异种移植多组学工作流的预印本摘要&lt;/span&gt;&lt;span&gt;2026.10.27&lt;/span&gt;&lt;/a&gt;&lt;span aria-hidden="true"&gt;&lt;/span&gt;&lt;/nav&gt;</content:encoded>
+      <content:encoded>&lt;h3&gt;恍然如梦&lt;/h3&gt;&lt;div&gt;&lt;p&gt;&lt;span&gt;rainoffallingstar&lt;/span&gt;&lt;span&gt; · &lt;/span&gt;&lt;time&gt;2026-10-29&lt;/time&gt;&lt;/p&gt;&lt;/div&gt;&lt;p&gt;感觉忙了很久&lt;br&gt;终于可以暂时休息一会&lt;/p&gt;&lt;p&gt;突然发现高中班群还活着&lt;br&gt;还发出了各种合照/笑哭&lt;br&gt;斗转星移，沧海桑田&lt;br&gt;明明是十年前的事&lt;br&gt;却是恍然如梦了&lt;/p&gt;&lt;p&gt;回首向来萧瑟处&lt;br&gt;而今迈步从头越&lt;br&gt;青空如梦&lt;br&gt;残阳似血&lt;/p&gt;&lt;p&gt;有时候看着夕阳&lt;br&gt;总会想起指环王的最后一幕&lt;br&gt;「大鹰来了」&lt;/p&gt;&lt;p&gt;醒来会在瑞文戴尔&lt;/p&gt;&lt;nav aria-label="文章导航"&gt;&lt;a rel="prev" href="https://blog.rainoffallingstar.com/Blog/2026-10-27-OTTER-xenograft-multiomics-workflow/"&gt;&lt;span&gt;← 上一篇&lt;/span&gt;&lt;span&gt;OTTER：异种移植多组学工作流的预印本摘要&lt;/span&gt;&lt;span&gt;2026.10.27&lt;/span&gt;&lt;/a&gt;&lt;a rel="next" href="https://blog.rainoffallingstar.com/Blog/2026-11-26-在OTTER被拒稿之后/"&gt;&lt;span&gt;下一篇 →&lt;/span&gt;&lt;span&gt;在OTTER被拒稿之后&lt;/span&gt;&lt;span&gt;2026.11.26&lt;/span&gt;&lt;/a&gt;&lt;/nav&gt;</content:encoded>
     </item>
     <item>
       <title>OTTER：异种移植多组学工作流的预印本摘要</title>
