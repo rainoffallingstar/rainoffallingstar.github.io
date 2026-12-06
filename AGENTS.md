@@ -25,11 +25,14 @@ The working branch is `githubversion`; pushes to it deploy the site.
 │   ├── Timeline/index.typ   # Full archive grouped by year
 │   ├── Blog/                # Posts: YYYY-MM-DD-slug/index.typ
 │   │   └── _archived/       # Underscore dirs are not compiled
+│   ├── Writings/            # Protocols + manuscripts (from Notion), same layout
+│   │   └── index.typ        # Listing page over content/_data/writings.typ
 │   ├── Games/               # Games dashboard page + imported game data
 │   │   ├── index.typ        # Dashboard/reviewer shell (loads assets/games.*)
 │   │   └── data/            # index.json, <id>.sgf, <id>.json replay/review
 │   ├── About/ Links/ Docs/ CV/
 │   ├── _data/posts.typ      # Post index shared by home, timeline, pager
+│   ├── _data/writings.typ   # Writings index for /Writings/ (maintained by sync)
 │   └── imgs/                # Site-wide content images
 ├── tufted-lib/              # Vendored template implementation (do not edit)
 ├── vendor/sgf2gif/          # Git submodule: SGF→replay/review exporter (Go)
@@ -56,6 +59,7 @@ The working branch is `githubversion`; pushes to it deploy the site.
 │   └── pages-certificate-proxy.yml.disabled  # Parked automation (see below)
 ├── tests/
 │   ├── test_games_sync.py   # OGS import unit tests
+│   ├── test_sync_notion.py  # Notion sync routing/index unit tests
 │   └── games_browser.py     # Playwright dashboard/reviewer tests
 ├── build.py                 # Primary build pipeline
 ├── config.typ               # Site config and template wrapper
@@ -182,6 +186,17 @@ example `content/About/index.typ`. Import the shared template with a relative
 path; several pages re-export it through `content/index.typ`. PDF-only pages
 are any `.typ` whose filename contains `PDF`.
 
+### Writings (protocols and manuscripts)
+
+`/Writings/` is the 文稿 tab: laboratory protocols and manuscripts synced from
+Notion. It mirrors the Blog layout — each entry is
+`content/Writings/YYYY-MM-DD-slug/index.typ` with a relative-imported template —
+and the listing page `content/Writings/index.typ` renders the shared `archive`
+component over `content/_data/writings.typ` (same entry shape as `posts.typ`).
+Writings have no prev/next pager and are not in the home page or feed; the
+template skips the pager automatically for any page absent from `posts.typ`.
+The section name is 文稿; the source types are `Protocols` and `Manuscripts`.
+
 ### RSS and sitemap
 
 `config.typ` sets `feed-dir: ("/Blog/",)`. `feed.xml` contains full post HTML
@@ -219,33 +234,46 @@ Run it after adding posts with rare characters. The build prints how many
 characters are missing from the subset; regenerating fixes the fallback
 rendering. Source fonts are cached in `tools/.cache/` (gitignored).
 
-## Syncing posts from Notion
+## Syncing from Notion
 
 Drafts live in the Notion database **Blog, Manuscript, & Protocols**.
-`tools/sync_notion.py` imports the ones with `类型 = Blogs` and
-`状态 ∈ {可发布, 重新发布}`:
+`tools/sync_notion.py` imports every entry with
+`状态 ∈ {可发布, 重新发布}` and routes it by `类型`:
+
+| `类型` | Section | Directory | Index |
+| --- | --- | --- | --- |
+| `Blogs` | 随笔 | `content/Blog/` | `content/_data/posts.typ` |
+| `Protocols`, `Manuscripts` | 文稿 | `content/Writings/` | `content/_data/writings.typ` |
+| `Reports` | — | not synced | — |
 
 ```bash
-python3 tools/sync_notion.py --dry-run   # preview
-python3 tools/sync_notion.py             # write posts and update posts.typ
-python3 tools/sync_notion.py --fonts     # also rebuild the font subset
+python3 tools/sync_notion.py --dry-run          # preview every section
+python3 tools/sync_notion.py                    # write all sections, update both indexes
+python3 tools/sync_notion.py --section blog     # only Blogs (repeatable)
+python3 tools/sync_notion.py --fonts            # also rebuild the font subset
 ```
 
 Behavior:
 
 - Read-only on the Notion side. Never change a draft's status from here.
-- Writes `content/Blog/<date>-<slug>/index.typ` with a `// notion-id:` marker.
-  Later runs overwrite the body, rename the directory when the date or title
-  changes, and rewrite the matching entry in `content/_data/posts.typ`.
-- A post that leaves the publishable states is reported but **not deleted**.
+- Writes `content/<Section>/<date>-<slug>/index.typ` with a `// notion-id:`
+  marker. Later runs overwrite the body, rename the directory when the date or
+  title changes, and rewrite the matching entry in that section's index.
+  Protocols/Manuscripts drop a leading `01-`-style ordinal from the slug.
+- A draft that leaves the publishable states is reported but **not deleted**.
 - Dates use the `日期` property; `描述` becomes `description:` when present. An
-  existing hand-written description is kept; new posts fall back to their first
+  existing hand-written description is kept; new drafts fall back to their first
   paragraph.
+- Images of type `file` are downloaded next to `index.typ` under `imgs/`;
+  `external` images are emitted as inline `<img>`.
 - Auth: `--token`, else `NOTION_API_TOKEN`, else the saved `ntn` CLI login.
   The default data source ID is `DEFAULT_DATA_SOURCE` in the script; override
   with `--data-source` or `NOTION_BLOG_DATA_SOURCE` if the database is rebuilt.
 - Unsupported blocks (tables, child pages) become `// [notion] …` comments in
   the generated Typst so gaps are visible.
+
+Section routing, slug rules and index merging are covered by
+`tests/test_sync_notion.py`; run it alongside the Games tests.
 
 ## Games (OGS import and KataGo review)
 
@@ -440,3 +468,7 @@ update workflows, and this guide) are listed in the ignore file.
 - **The feed includes every compiled `/Blog/` directory**, including posts that
   are missing from `posts.typ`; adding an index entry is still required for the
   home page, timeline and pager.
+- **`/Writings/` is excluded from the feed and pager by design.** `feed-dir` is
+  only `/Blog/`, and the pager looks pages up in `posts.typ`, so a Writings
+  entry must live in `content/_data/writings.typ` (which `sync_notion.py`
+  maintains) to appear on its listing page.

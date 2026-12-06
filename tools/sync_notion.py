@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""把 Notion「Blog, Manuscript, & Protocols」里可发布的博客同步到本站。
+"""把 Notion「Blog, Manuscript, & Protocols」里可发布的稿子同步到本站。
 
 用法::
 
-    python3 tools/sync_notion.py                 # 同步状态为「可发布 / 重新发布」的 Blogs
+    python3 tools/sync_notion.py                 # 同步全部可发布的 Blogs / Protocols / Manuscripts
+    python3 tools/sync_notion.py --section blog  # 只同步 Blogs
     python3 tools/sync_notion.py --dry-run       # 只打印将要做的改动
     python3 tools/sync_notion.py --fonts         # 同步后重建手写字体子集
 
 规则：
 
 * 只读 Notion，不修改数据库里的任何状态。Notion 是这些稿子的唯一来源。
-* 每篇生成 ``content/Blog/<日期>-<标题>/index.typ``，文件顶部带
+* 每篇生成 ``<栏目>/<日期>-<标题>/index.typ``，文件顶部带
   ``// notion-id: <page-id>``。再次运行时按这个标记找到旧目录：内容变了就
   覆盖，日期或标题变了就把旧目录改名，不再可发布的稿子只报告、不删除。
-* 同步后更新 ``content/_data/posts.typ``（首页、时间线和文末翻页的数据源）。
+* 按类型分流：``Blogs`` 进 ``content/Blog``，``Protocols`` / ``Manuscripts``
+  进 ``content/Writings``。``Reports`` 不同步。
+* 同步后更新对应栏目索引（``content/_data/posts.typ`` /
+  ``content/_data/writings.typ``），即列表页和文末翻页的数据源。
 * Notion 没有「描述」属性时，沿用已有文件里手写的 description；新稿则取正文
   第一段开头。
 
@@ -35,10 +39,10 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+from dataclasses import dataclass
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BLOG_DIR = ROOT / "content" / "Blog"
-POSTS_FILE = ROOT / "content" / "_data" / "posts.typ"
+CONTENT_DIR = ROOT / "content"
 
 # 「Blog, Manuscript, & Protocols」数据库的 data source。数据库重建后 ID 会变，
 # 用 --data-source 覆盖，或设置 NOTION_BLOG_DATA_SOURCE。
@@ -49,8 +53,38 @@ STATUS_PROP = "状态"
 TITLE_PROP = "标题"
 DATE_PROP = "日期"
 DESC_PROP = "描述"
-BLOG_TYPE = "Blogs"
 PUBLISH_STATUSES = ("可发布", "重新发布")
+
+
+@dataclass(frozen=True)
+class Section:
+    """一个站点栏目：写入哪个目录，维护哪个索引文件，用哪个变量名。"""
+
+    key: str
+    content: str  # content/ 下的目录名
+    index: str  # content/ 下的索引文件（相对路径）
+    variable: str  # index 文件里 #let <variable> = ( ... ) 的变量名
+
+
+# 栏目与 Notion 类型的映射。Blogs 是随笔，Protocols/Manuscripts 是实验流程与
+# 文稿，共用 Writings 栏目；Reports 同步到本站没有意义。
+SECTIONS = {
+    "blog": Section("blog", "Blog", "_data/posts.typ", "posts"),
+    "writings": Section("writings", "Writings", "_data/writings.typ", "writings"),
+}
+
+TYPE_SECTIONS = {
+    "Blogs": "blog",
+    "Protocols": "writings",
+    "Manuscripts": "writings",
+}
+
+PUBLISHABLE_TYPES = tuple(TYPE_SECTIONS)
+
+
+def section_for(kind: str) -> str | None:
+    """Notion 类型 -> 栏目键；不同步的类型返回 None。"""
+    return TYPE_SECTIONS.get(kind)
 
 NOTION_API_BASE = "https://api.notion.com/v1"
 NOTION_VERSION = "2025-09-03"
@@ -149,7 +183,12 @@ def fetch_data_source(client: Notion, ds_id: str) -> dict:
 def query_entries(client: Notion, ds_id: str) -> list[dict]:
     filt = {
         "and": [
-            {"property": TYPE_PROP, "select": {"equals": BLOG_TYPE}},
+            {
+                "or": [
+                    {"property": TYPE_PROP, "select": {"equals": kind}}
+                    for kind in PUBLISHABLE_TYPES
+                ]
+            },
             {
                 "or": [
                     {"property": STATUS_PROP, "status": {"equals": status}}
@@ -227,6 +266,12 @@ def slugify(title: str) -> str:
     slug = SLUG_UNSAFE_RE.sub("-", title.strip())
     slug = re.sub(r"-{2,}", "-", slug).strip(SLUG_TRIM)
     return slug[:80] or "untitled"
+
+
+def protocol_slug(title: str) -> str:
+    """流程/文稿标题常带「01-」这类序号；目录名去掉开头序号，只留标题。"""
+    slug = slugify(title)
+    return re.sub(r"^[0-9]{1,3}[.\-)]*", "", slug).strip(SLUG_TRIM) or "untitled"
 
 
 def typst_string(value: str) -> str:
@@ -437,9 +482,10 @@ class BlockRenderer:
 # ---------------------------------------------------------------------------
 
 
-def existing_posts_by_notion_id() -> dict[str, pathlib.Path]:
+def existing_posts_by_notion_id(section: Section) -> dict[str, pathlib.Path]:
     found: dict[str, pathlib.Path] = {}
-    for index in BLOG_DIR.glob("*/index.typ"):
+    target_dir = CONTENT_DIR / section.content
+    for index in target_dir.glob("*/index.typ"):
         match = NOTION_ID_RE.search(index.read_text(encoding="utf-8"))
         if match:
             found[match.group(1)] = index.parent
@@ -496,6 +542,7 @@ def compose_post(
 def sync_entry(
     client: Notion,
     entry: dict,
+    section: Section,
     *,
     dry_run: bool,
 ) -> tuple[str, pathlib.Path, bool]:
@@ -510,8 +557,10 @@ def sync_entry(
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date or ""):
         date = (entry.get("created_time") or "1970-01-01")[:10]
 
-    target = BLOG_DIR / f"{date}-{slugify(title)}"
-    previous = existing_posts_by_notion_id().get(notion_id)
+    # 随笔标题就是正文标题；流程/文稿去掉「01-」这类序号再进目录名。
+    slug = slugify(title) if section.key == "blog" else protocol_slug(title)
+    target = CONTENT_DIR / section.content / f"{date}-{slug}"
+    previous = existing_posts_by_notion_id(section).get(notion_id)
 
     if dry_run:
         print(f"  → {title}\n    {target.relative_to(ROOT)}")
@@ -547,7 +596,7 @@ def sync_entry(
 
 
 # ---------------------------------------------------------------------------
-# posts.typ
+# 栏目索引（content/_data/posts.typ、writings.typ）
 # ---------------------------------------------------------------------------
 
 
@@ -556,12 +605,14 @@ ENTRY_RE = re.compile(
 )
 
 
-def update_posts_index(entries: list[tuple[str, str, str]], *, dry_run: bool) -> bool:
-    """把 (date, title, href) 写回 posts.typ，按日期倒序。"""
-    text = POSTS_FILE.read_text(encoding="utf-8")
-    header_match = re.search(r"#let posts = \(\n(.*?)\n\)", text, re.S)
+def merge_index_text(text: str, variable: str, entries: list[tuple[str, str, str]]) -> str:
+    """把 (date, title, href) 合并进 ``#let <variable> = ( ... )``，按日期倒序。
+
+    只改动这个数组，保留文件里的注释和其它内容；重复调用结果不变。
+    """
+    header_match = re.search(rf"#let {re.escape(variable)} = \(([\s\S]*?)^\)", text, re.MULTILINE)
     if not header_match:
-        raise RuntimeError(f"无法在 {POSTS_FILE} 里找到 posts 数组")
+        raise RuntimeError(f"索引里找不到 #let {variable} = ( ... ) 数组")
 
     existing = [
         {"date": m[0], "title": m[1], "href": m[2]}
@@ -573,18 +624,32 @@ def update_posts_index(entries: list[tuple[str, str, str]], *, dry_run: bool) ->
         by_href[href.rstrip("/")] = {"date": date, "title": title, "href": href}
 
     ordered = sorted(by_href.values(), key=lambda item: item["date"], reverse=True)
-    rendered = "\n".join(
+    lines = "\n".join(
         f"  (date: {typst_string(item['date'])}, "
         f"title: {typst_string(item['title'])}, "
         f"href: {typst_string(item['href'])}),"
         for item in ordered
     )
-    new_text = text[: header_match.start(1)] + rendered + text[header_match.end(1) :]
+    inner = f"\n{lines}\n" if lines else "\n"
+    return text[: header_match.start(1)] + inner + text[header_match.end(1) :]
 
-    if new_text == text:
+
+def update_index(section: Section, entries: list[tuple[str, str, str]], *, dry_run: bool) -> bool:
+    path = CONTENT_DIR / section.index
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        text = path.read_text(encoding="utf-8")
+    else:
+        text = (
+            f"// 站点栏目「{section.content}」的条目索引，由 tools/sync_notion.py 维护。\n"
+            f"// 字段：date 为 YYYY-MM-DD（补零），href 可省略末尾斜杠。\n"
+            f"#let {section.variable} = (\n)\n"
+        )
+    new_text = merge_index_text(text, section.variable, entries)
+    if new_text == text and path.exists():
         return False
     if not dry_run:
-        POSTS_FILE.write_text(new_text, encoding="utf-8")
+        path.write_text(new_text, encoding="utf-8")
     return True
 
 
@@ -615,6 +680,12 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help="Notion data source ID（默认：Blog, Manuscript, & Protocols）",
     )
     parser.add_argument("--token", help="Notion API token；默认读 NOTION_API_TOKEN 或复用 ntn 登录态")
+    parser.add_argument(
+        "--section",
+        action="append",
+        choices=tuple(SECTIONS),
+        help="只同步指定栏目（可重复）；默认同步全部",
+    )
     parser.add_argument("--dry-run", action="store_true", help="只打印将要同步的文章，不写文件")
     parser.add_argument("--fonts", action="store_true", help="同步后重建手写字体子集")
     return parser.parse_args(argv)
@@ -623,6 +694,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 def main(argv: list[str]) -> int:
     args = parse_args(argv)
     client = Notion(args.token)
+    active = {key: SECTIONS[key] for key in (args.section or list(SECTIONS))}
 
     schema = fetch_data_source(client, args.data_source)
     properties = schema.get("properties", {})
@@ -635,38 +707,51 @@ def main(argv: list[str]) -> int:
     entries = query_entries(client, args.data_source)
     print(
         f"Notion 里共 {len(entries)} 篇待同步"
-        f"（{TYPE_PROP}={BLOG_TYPE}，{STATUS_PROP}∈{{{' / '.join(PUBLISH_STATUSES)}}}）"
+        f"（{TYPE_PROP}∈{{{' / '.join(PUBLISHABLE_TYPES)}}}，"
+        f"{STATUS_PROP}∈{{{' / '.join(PUBLISH_STATUSES)}}}）"
     )
 
-    previous = existing_posts_by_notion_id()
-    synced: list[tuple[str, str, str]] = []
+    previous = {key: existing_posts_by_notion_id(section) for key, section in active.items()}
+    synced: dict[str, list[tuple[str, str, str]]] = {key: [] for key in active}
     written = 0
-    published_ids = set()
+    published_ids: set[str] = set()
 
     for entry in entries:
+        kind = prop_text(entry.get("properties", {}), TYPE_PROP)
+        key = section_for(kind)
+        if key is None or key not in active:
+            continue
         published_ids.add(entry["id"])
-        title, target, changed = sync_entry(client, entry, dry_run=args.dry_run)
+        section = active[key]
+        title, target, changed = sync_entry(client, entry, section, dry_run=args.dry_run)
         date = target.name[:10]
-        href = f"/Blog/{target.name}/"
-        synced.append((date, title, href))
+        href = f"/{section.content}/{target.name}/"
+        synced[key].append((date, title, href))
         if changed:
             written += 1
 
-    index_changed = update_posts_index(synced, dry_run=args.dry_run)
+    index_changed = False
+    for key, section in active.items():
+        if update_index(section, synced[key], dry_run=args.dry_run):
+            index_changed = True
 
     stale = [
-        (notion_id, path)
-        for notion_id, path in previous.items()
+        (section.content, notion_id, path)
+        for key, section in active.items()
+        for notion_id, path in previous[key].items()
         if notion_id not in published_ids
     ]
     if stale:
         print("\n以下稿件已不在可发布状态，脚本不会删除它们：")
-        for notion_id, path in stale:
+        for content, notion_id, path in stale:
             print(f"  - {path.relative_to(ROOT)}  (notion-id: {notion_id})")
 
+    total = sum(len(items) for items in synced.values())
     print(
-        f"\n完成：{len(synced)} 篇待同步，{written} 篇正文有更新，"
-        f"posts 索引{'已更新' if index_changed else '无变化'}"
+        f"\n完成：{total} 篇待同步（"
+        + "，".join(f"{SECTIONS[key].content} {len(items)}" for key, items in synced.items() if items)
+        + f"），{written} 篇正文有更新，"
+        f"栏目索引{'已更新' if index_changed else '无变化'}"
         + ("（dry-run，未写入）" if args.dry_run else "")
     )
 
