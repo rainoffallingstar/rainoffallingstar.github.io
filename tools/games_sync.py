@@ -145,6 +145,16 @@ def pages():
         url = urljoin(OGS, page['next']) if page['next'] else None
 
 
+def reviewable_sgf(raw: bytes) -> bytes:
+    """Map Ing rules to the Chinese set before analysis.
+
+    OGS writes RU[GOE] for Ing games; KataGo has no separate Ing mode, and area
+    scoring with the recorded komi is its Chinese set. Without this the review
+    batch refuses the game.
+    """
+    return re.sub(rb'RU\[GOE\]', b'RU[Chinese]', raw)
+
+
 def load_index(folder):
     index = folder / 'index.json'
     if not index.exists():
@@ -186,7 +196,7 @@ def sync(folder, binary, backfill, *, rows=None, get=fetch, min_rank=None, sizes
                 raise ValueError(f'game {gid} does not include player {PLAYER}')
             sgf = stage / f'{gid}.sgf'
             review = sgf.with_suffix('.json')
-            raw = cached(f'{OGS}/api/v1/games/{gid}/sgf?without-comments=1')
+            raw = reviewable_sgf(cached(f'{OGS}/api/v1/games/{gid}/sgf?without-comments=1'))
             if not raw.lstrip().startswith(b'(;'):
                 raise ValueError(f'{gid}: OGS did not return SGF')
             sgf.write_bytes(raw)

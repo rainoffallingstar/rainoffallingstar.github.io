@@ -384,7 +384,15 @@ Import games from OGS (`select_games`, `result_label`, Rengo team membership):
 ```bash
 python3 tools/games_sync.py                 # first run caps at 20; later runs are incremental
 python3 tools/games_sync.py --backfill 100  # also pull older finished games
+python3 tools/games_sync.py --min-rank 5 --size 19   # every finished 5k+ game, 19×19 only
 ```
+
+`--min-rank N` reads the player's own rank from each game's SGF header
+(`BR[]`/`WR[]`, kyu as the number, dan as `1 − N`) and imports every finished
+game at that rank or stronger, regardless of its age; `--size` keeps only the
+square boards you list (repeatable). Bulk runs pace requests and retry 429.
+OGS writes `RU[GOE]` for Ing games; the importer rewrites it to `RU[Chinese]`
+because KataGo has no separate Ing mode.
 
 Import a Fox (野狐围棋) player through the submodule's `fox-user:` batch download
 (`--download-manifest` carries per-game metadata; no separate scraper):
@@ -398,8 +406,9 @@ python3 tools/games_fox.py --min-rank 2 --limit 20  # ≥2段
 (Fox encodes rank as `dan - 17`, so `18` = 1段, `19` = 2段), converts Fox's
 UTC+8 local times to UTC, writes a pending schema-v2 replay per game, and
 merges into `index.json` (`provider: fox`). It leaves `playerId` alone so a
-later OGS sync still passes its account check. Fetch and import run before
-`games_colab.py`.
+later OGS sync still passes its account check. A rare Fox record repeats a
+colour mid-game; the importer trims the SGF at the first repeated colour so the
+remaining moves stay analyzable. Fetch and import run before `games_colab.py`.
 
 Analyze and publish through Colab + KataGo:
 

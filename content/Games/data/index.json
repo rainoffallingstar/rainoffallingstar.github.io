@@ -767,13 +767,13 @@
       "ended": "2026-10-12T14:31:14Z",
       "result": "B+0.75",
       "size": 19,
-      "moveCount": 319,
+      "moveCount": 316,
       "review": "1791813612030024996.json",
       "sgf": "1791813612030024996.sgf",
       "playerColor": "black",
       "rengo": false,
       "provider": "fox",
-      "sgfSha256": "5789651815de25080c8376fae5757a2b98f9fca6c24100615cef9fe297ad5318",
+      "sgfSha256": "c9d25b8bf609391d7402398ab79536f3f3c1ba1c1814dc3a1e4e05830335f7a3",
       "status": "pending"
     },
     {
@@ -3887,7 +3887,7 @@
       "playerColor": "white",
       "rengo": false,
       "provider": "ogs",
-      "sgfSha256": "4f5960eaacbc1066f6d141f674771148bdd6a70ddcce0114bd47a76f8c2e8c6c",
+      "sgfSha256": "acc310278907bd23084f2772bb1f5c4411bcd466f5a9dfafb859d061c0b7b1f4",
       "status": "pending"
     },
     {
@@ -4139,7 +4139,7 @@
       "playerColor": "white",
       "rengo": false,
       "provider": "ogs",
-      "sgfSha256": "bd39ed04823528d1f7f4f8435abc22698507f59ed52a5d5547d6d2ab91746a06",
+      "sgfSha256": "21a4ca07ec9bdb6d3dbb0de1a2a012be90ea80bbc6d60425c2f19fe7d5fbd02b",
       "status": "pending"
     },
     {
@@ -9215,7 +9215,7 @@
       "playerColor": "black",
       "rengo": false,
       "provider": "ogs",
-      "sgfSha256": "3dac9803ae780172164011124ea2a7135945c871a47a887f46ee001345533876",
+      "sgfSha256": "9c58a2bd781f0151b15ee758abc76b192ef03edf21e6dbc1fa948b331e929858",
       "status": "pending"
     },
     {

@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from games_fox import _iso, fox_rank, result_from_sgf, select_games
+from games_fox import _iso, fox_rank, result_from_sgf, select_games, trim_broken_sgf
 
 
 PLAYER = 27747677
@@ -58,3 +58,13 @@ class Result(unittest.TestCase):
     def test_reads_sgf_result(self):
         self.assertEqual(result_from_sgf(b'(;GM[1]RE[B+R]KM[7.5])'), 'B+R')
         self.assertIsNone(result_from_sgf(b'(;GM[1])'))
+
+
+class BrokenSequence(unittest.TestCase):
+    def test_trims_before_a_repeated_colour(self):
+        raw = b'(;GM[1]SZ[19];B[pd];W[dp];B[pp];W[dd];W[dc];B[cc])'
+        self.assertEqual(trim_broken_sgf(raw), b'(;GM[1]SZ[19];B[pd];W[dp];B[pp];W[dd])')
+
+    def test_keeps_a_clean_record_byte_for_byte(self):
+        raw = b'(;GM[1]SZ[19];B[pd];W[dp];B[pp];W[dd])'
+        self.assertIs(trim_broken_sgf(raw), raw)

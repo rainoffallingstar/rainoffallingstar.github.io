@@ -67,7 +67,11 @@ def entry_from_manifest(entry: dict, player_uid: int, folder: Path) -> tuple[dic
     """Return the index entry and the schema-v2 replay bytes for one game."""
     meta = entry['meta']
     sgf = folder / entry['file']
-    raw = sgf.read_bytes()
+    original = sgf.read_bytes()
+    raw = trim_broken_sgf(original)
+    if raw != original:
+        # Store and analyse the trimmed record; the index SHA matches what ships.
+        sgf.write_bytes(raw)
     replay = compact_replay(_review(sgf, folder))
     compact = json.loads(replay)
     if compact.get('positions') is not None:
@@ -107,6 +111,25 @@ def _review(sgf: Path, scratch: Path) -> bytes:
     subprocess.run([binary, '-review-json', str(out), '-input', str(sgf)],
                    check=True, capture_output=True)
     return out.read_bytes()
+
+
+def trim_broken_sgf(raw: bytes) -> bytes:
+    """Cut a Fox SGF at the first move that breaks colour alternation.
+
+    A few Fox records contain consecutive moves by one side, which KataGo
+    refuses to analyze as an ambiguous batch. The moves before that point are
+    valid, so the replay keeps them.
+    """
+    text = raw.decode('utf-8', 'replace')
+    moves = list(re.finditer(r';([BW])\[([a-z]*)\]', text))
+    if not moves:
+        return raw
+    expect = moves[0].group(1)
+    for index, move in enumerate(moves):
+        if move.group(1) != expect:
+            return (text[:moves[index - 1].end()] + ')').encode('utf-8')
+        expect = 'W' if expect == 'B' else 'B'
+    return raw
 
 
 def _int(value):

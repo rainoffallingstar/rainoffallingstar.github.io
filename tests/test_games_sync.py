@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from games_sync import select_games, result_label, sgf_rank
+from games_sync import reviewable_sgf, select_games, result_label, sgf_rank
 
 
 def game(i, **kw):
@@ -19,6 +19,10 @@ def ogs_row(i, own_rank, **kw):
 
 
 class Ranks(unittest.TestCase):
+    def test_ing_rules_become_chinese(self):
+        self.assertEqual(reviewable_sgf(b'(;RU[GOE]KM[7.5])'), b'(;RU[Chinese]KM[7.5])')
+        self.assertEqual(reviewable_sgf(b'(;RU[Japanese])'), b'(;RU[Japanese])')
+
     def test_kyu_and_dan_read_as_a_single_strength_scale(self):
         self.assertEqual(sgf_rank(b'(;GM[1]WR[5k]BR[6k];B[aa])', 'white'), 5)
         self.assertEqual(sgf_rank(b'(;GM[1]WR[5k]BR[6k];B[aa])', 'black'), 6)
