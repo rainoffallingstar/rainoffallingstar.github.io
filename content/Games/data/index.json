@@ -702,7 +702,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "4b6214f4e542e2b21d75322850c506c8c4092ea37befea228578638e8f6ae887",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1792402181030022765",
@@ -720,7 +720,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "7af9bb26e689c8d36c13d5561b5fb4a80315183b3489eaa7266debc0e0a05ed9",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 91727518,
@@ -756,7 +756,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "f9bbb938cfa931a6fe4f0c893c8fd346e7f7bc5bd8cf64db72a9de0b24bbf449",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1791813612030024996",
@@ -774,7 +774,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "c9d25b8bf609391d7402398ab79536f3f3c1ba1c1814dc3a1e4e05830335f7a3",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1791731986030026285",
@@ -792,7 +792,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "1226fa7e8467f3722a211f68866e1e26d8f1659afd765286cf54d380b8e92ce9",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1791726269030027295",
@@ -810,7 +810,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "dc9f11c8c75d871140d81f8184d7b0acc6e098a5b11378b85a398e73c2653099",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1791529972030066474",
@@ -828,7 +828,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "09b436c83a6ccfda6553cf07e86257c73ea5c20ca6d0b5cd5f0b2fc5df33be53",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1791468011030026496",
@@ -846,7 +846,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "478d9ab3a22eef4867c9489b371909a758ca8e55c44d049ad4ce450fbe63f054",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1791466611030026954",
@@ -864,7 +864,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "899763043ab94e18096144d064277952df882267ac97314e511ad9866b53e2dd",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 91399133,
@@ -918,7 +918,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "c13dd5e6f4c7bc133fdc12c862d7bc9bf813336a39de6c6f1cd6a567475834d2",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1791385078030066258",
@@ -936,7 +936,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "f85d13d8f547f2c3072945833ea4ea41bdb9b8208a82c7b5984db4a4931232dc",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1791179821030046572",
@@ -954,7 +954,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "5fecef3fc5fb94d026e2514d317306395c7bdcc51a99d28ea8271662c32d3b3d",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1791036491030046702",
@@ -972,7 +972,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "dec3dde19c484c29e680be36ce9b657051cfa653ce970f867bfc5b9828a6a4e2",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1790917366030066514",
@@ -990,7 +990,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "5232940d5c124d03b9f8ade95f891a8c16b54811ff628b8195e9175c5f659686",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1790898833030066629",
@@ -1008,7 +1008,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "bf7a7d57897eb71ccd725c59eb95a3111c5687163ef0983e4ebc123ebcae58d4",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1790871136030046223",
@@ -1026,7 +1026,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "1cd9633e49424e2e8fadbf173ca7628a25456e0582d54c539e513f44aad1d24d",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1790869820030046091",
@@ -1044,7 +1044,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "f4271bf6da70594122b6efeccd1b4786027fc2ac6a947aba804f4d6a595c518b",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1790869105030026804",
@@ -1062,7 +1062,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "f6e9b5b2ba325f151a593f177f7c3e26c0e4e82a2d013836e4cde574cdbda20e",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1790520358030065731",
@@ -1080,7 +1080,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "9f9ab2c1edd9c56457bba59b6a037370c75797052caa59b65a44d48bbf4c6389",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1790430689030032311",
@@ -1098,7 +1098,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "5ace46f44b3369d59b84a03aa6c14384fe83fb2a25fb79b7adceed83e8c8c764",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1790343834030034216",
@@ -1116,7 +1116,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "8f5a7e582f55dd54fa4a39844f7279cc9e8fddeb774ba700e793c5926d0daef3",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 90633489,
@@ -1134,7 +1134,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "269a2cf02c458a90905b8145552df30e66cad55a31f569352e0373b5cd7a81b5",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 90601064,
@@ -1152,7 +1152,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "dcca03d21e2ec9c0686b525846c2daee5198f32bbd4cdea98870a353d75a0b08",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 90540251,
@@ -1170,7 +1170,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "a1c87db13a2b64902ccf40fface5bbc02c5b30eecab80cb0de4a3e3205068e7e",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 90534216,
@@ -1188,7 +1188,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "3c82f982d3a447fffeda445bd9f913a7c46800c0c050abaf004a4fd9f26aac90",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 90508060,
@@ -1206,7 +1206,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "8e5af29b57b1d38b91ed19aa95b34cdba5a56020322bd6c720ddf1f6bc3e8a28",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 90451039,
@@ -1224,7 +1224,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "ab886f81e9760848626cc23b63733e1cf550b96490089054655809cf202003be",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 90390732,
@@ -1242,7 +1242,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "a1eeec6be87ea84fa188478d57eaca9920a67c7efa71f7fbad8e7ba359839bf7",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 90339893,
@@ -1260,7 +1260,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "ae4b7172a30a3d440ce26740d2eeaef6daac31fbaeb763f9b8ec7ccf00ea9886",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 90332990,
@@ -1278,7 +1278,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "625b0c4dfa635d17dc36e9d7a2e6d53257d57b2ba529c3b811fd67e7675c44be",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 90331748,
@@ -1296,7 +1296,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "f987860390327a926a0ee6c79c825bbd5472004d5945962b32a4ec14ab1280c5",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 90330229,
@@ -1314,7 +1314,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "8e0a224596d78349dbb1d895c6b101426bbda4b434f7c48dcc7d86488cb4ccbe",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 90328198,
@@ -1332,7 +1332,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "c7fc3b5e2cc8a52f128b24d3bf1d7883822bedbb66528b55c5749114e0f94917",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 90325246,
@@ -1350,7 +1350,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "f8cba5ec00f717138adec8d60766719ba10f1e89caba56ddc237d5423a9846d9",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 90299373,
@@ -1368,7 +1368,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "3d1c14fb596aab2ebb7b1d1493ceba1ee3013134663b13bf0b6e41e97d3f168a",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 90010801,
@@ -1386,7 +1386,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "36dc16ffd5b2c4b6fed0f473d5b2d2d3c45a31bea78bcd5a62dcb5867f1591d7",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89979836,
@@ -1404,7 +1404,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "56622eb5c543c7111bab72a432ada8a47193c95395af165a92bf2e3d4188188b",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89952300,
@@ -1422,7 +1422,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "39ec27c7b4bc4bccca8db2779f707a0171b5f59440ea916e3e2befa9fdfc5b68",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89949892,
@@ -1440,7 +1440,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "3f72115eba98c3f27ac399970478b0fd56df9f9cbd820e7d38fe6c139e657bf8",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89948353,
@@ -1458,7 +1458,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "77e0f3b026d8b8534cb4012031e2837de30dbb7fc3404cacc1af11da723b1311",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89821320,
@@ -1476,7 +1476,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "c1d02793248e1cd09545cca2a7dd97c5c35d9a4e6b026ca1879608b8bfd82202",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89820984,
@@ -1494,7 +1494,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "011f9836d73999de45cd9cd8a110a6b1fa8da1b71032ffc357b38d6f5f1eaf35",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89755036,
@@ -1512,7 +1512,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "3ea4c22e4607d989f5ced7860f75a4b53375a68f635310ec4832656fe7ea73ab",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89693608,
@@ -1530,7 +1530,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "cdd816270bc7dc47e37d2f98bee940338acc5a35b6e34ec5c3bf919ba5a68a6c",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89691467,
@@ -1548,7 +1548,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "b62e5f7ebddc1d184b5b5efe4c6090c971b03ab1f2c93d39b702c95dc8c814f0",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89672192,
@@ -1566,7 +1566,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "eb461850a4245d709b2152781e832deca451685dc8f01d4386626984ddeedc97",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89641576,
@@ -1584,7 +1584,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "c591a4a3a0bd86e945bc84db2678f91022aae01ea9185efdc30817555722b28c",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89597773,
@@ -1602,7 +1602,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "d3b3021d31c8161588d95a4fb7bfc39bb77a3f1f93a845cea31435764f2027c3",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89594501,
@@ -1620,7 +1620,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "ecd15dc0a0c7fdea2145c8a8842f4be37c845734daf76f3e55affa355ea4671f",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89566369,
@@ -1638,7 +1638,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "9d886f0802f73c044a458aa348ee15f0b9b98a6b5fa777ba80da60a64818def7",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89565872,
@@ -1656,7 +1656,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "e374dd5e1fa6df003383982d43ab6f9e394228e77b65cb750555d601c39f0bb9",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89561812,
@@ -1674,7 +1674,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "1537a06272fc569655bed36489cf1926c97f7080bedb3137a45de1b3bcca652c",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89497519,
@@ -1692,7 +1692,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "ff96a3d9e28fd89e4f8abe3bad19b0fd3e0da724193c011acbbae98a76b0a5e9",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89497308,
@@ -1710,7 +1710,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "11249a388c6ee10b9a039149ba8be12ecae9116d8a5f683e59f87f1dd18aff6c",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89469693,
@@ -1728,7 +1728,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "6f20d5ada6976cf960f780398e93cc8bcd43caf3c8b8aa7cd1ac2ae5b861ee21",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89469112,
@@ -1746,7 +1746,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "df79a0d9f7cf63ce21575103553438b7616aea80768b762343cc2ecd9341ff30",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89436825,
@@ -1764,7 +1764,7 @@
       "rengo": false,
       "provider": "ogs",
       "sgfSha256": "b73bd89b40dc1929fb1260c8217a380cf4922442a65b5b90143864debf154ed4",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1785768780030032123",
@@ -1782,7 +1782,7 @@
       "rengo": false,
       "provider": "fox",
       "sgfSha256": "705bc4753c93d3cab5387c967bd52000fc48463411d2af126d101db45f927f5d",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89371226,
