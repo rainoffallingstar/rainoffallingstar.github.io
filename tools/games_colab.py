@@ -256,11 +256,18 @@ def read_index(raw: bytes) -> dict:
     ids = set()
     for item in index['games']:
         game_id = item.get('id')
-        if (type(game_id) is not int or game_id in ids or item.get('review') != f'{game_id}.json'
+        if (not valid_game_id(game_id) or game_id in ids or item.get('review') != f'{game_id}.json'
                 or item.get('sgf') != f'{game_id}.sgf' or item.get('status') not in ('ready', 'pending')):
             raise ValueError(f'无效的索引条目（{game_id}）')
         ids.add(game_id)
     return index
+
+
+def valid_game_id(value) -> bool:
+    """OGS ids are small ints; Fox ids are 19-digit strings beyond int64-safe JSON."""
+    if type(value) is int:
+        return value > 0
+    return isinstance(value, str) and value.isdigit() and value[0] != '0'
 
 
 def unchanged_sgf(path: Path, item: dict, sha: str) -> bool:
@@ -318,7 +325,7 @@ def config_text(args: argparse.Namespace, device: str = 'gpu') -> str:
     return ''.join(f'{key} = {value}\n' for key, value in settings.items())
 
 
-def prepare_query(executable: Path, sgf: Path, game_id: int, visits: int) -> dict:
+def prepare_query(executable: Path, sgf: Path, game_id: int | str, visits: int) -> dict:
     completed = subprocess.run([executable, '-review-query', str(game_id), '-input', sgf],
                                capture_output=True, check=False, timeout=30)
     if completed.returncode:
@@ -326,6 +333,7 @@ def prepare_query(executable: Path, sgf: Path, game_id: int, visits: int) -> dic
     query = json.loads(completed.stdout)
     if (query.get('id') != str(game_id) or not isinstance(query.get('moves'), list)
             or query.get('analyzeTurns') != list(range(len(query['moves']) + 1))
+            or query.get('includeOwnership') is not True
             or query.get('overrideSettings') != {'reportAnalysisWinratesAs': 'BLACK'}):
         raise ValueError(f'{sgf.name} 未生成完整的黑方视角分析请求')
     return {**query, 'maxVisits': visits}
@@ -690,6 +698,7 @@ def checkpoint_key(sgf_sha: str, query: dict, artifacts: dict) -> str:
     identity = {
         'sgfSha256': sgf_sha, 'gameId': query['id'],
         'analyzeTurns': query['analyzeTurns'], 'maxVisits': query['maxVisits'],
+        'includeOwnership': query.get('includeOwnership'),
         'overrideSettings': query.get('overrideSettings'),
         'engine': artifacts['engine']['sha256'], 'network': artifacts['network']['sha256'],
     }
@@ -857,7 +866,7 @@ def main() -> None:
     parser.add_argument('--verify-artifacts', action='store_true', help='本机下载并校验官方文件')
     parser.add_argument('--prepare', action='store_true', help='验证并保存请求')
     parser.add_argument('--no-publish', action='store_true', help='保存完整检查点供复用')
-    parser.add_argument('--ids', nargs='+', type=int, help='只分析这些 pending 对局')
+    parser.add_argument('--ids', nargs='+', help='只分析这些 pending 对局（OGS 编号或野狐 chessid 字符串）')
     parser.add_argument('--list-tiers', action='store_true', help='列出 GPU 等级与并行预设')
     parser.add_argument('--tier', choices=tuple(TIERS), help='起始等级；GPU 不可用时逐级降级至 CPU')
     parser.add_argument('--max-games', type=bounded(1, 8), help='本次分析的对局数（默认随等级）')
@@ -893,8 +902,9 @@ def main() -> None:
             raise ValueError(f'等待 Games 索引 {index_path}') from error
         pending = [item for item in items if item['status'] == 'pending']
         if args.ids:
-            pending = [item for item in pending if item['id'] in args.ids]
-            if set(args.ids) != {item['id'] for item in pending}:
+            wanted = {str(value) for value in args.ids}
+            pending = [item for item in pending if str(item['id']) in wanted]
+            if wanted != {str(item['id']) for item in pending}:
                 raise ValueError('--ids 包含未知或已就绪的对局')
         items = pending[:explicit.get('max_games') or TIERS[start]['max_games']]
         if not items:
@@ -917,8 +927,8 @@ def run_games(args: argparse.Namespace, cache: Path, index_path: Path, executabl
     network = resolve_network()
     # Queries depend on the tier's visit count, which usually matches across
     # tiers; the CPU preset caps it, so prepare lazily per tier.
-    queries_by_id: dict[int, tuple[str, dict]] = {}
-    shas: dict[int, str] = {}
+    queries_by_id: dict[int | str, tuple[str, dict]] = {}
+    shas: dict[int | str, str] = {}
 
     def query_for(item: dict, visits: int) -> dict:
         if item['id'] in queries_by_id and queries_by_id[item['id']][1]['maxVisits'] == visits:

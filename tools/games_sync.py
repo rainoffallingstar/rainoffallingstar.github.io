@@ -25,7 +25,12 @@ OGS = 'https://online-go.com'
 
 
 def select_games(rows, existing, *, backfill):
-    """The API orders by end time. Older game IDs can finish after newer ones."""
+    """The API orders by end time. Older game IDs can finish after newer ones.
+
+    Fox games share the index but have their own cursor, so they are excluded:
+    a recent Fox game must not hide a new OGS game as "older than latest".
+    """
+    existing = [g for g in existing if g.get('provider', 'ogs') == 'ogs']
     known = {g['id'] for g in existing}
     latest = max((datetime.fromisoformat(g['ended'].replace('Z', '+00:00')) for g in existing), default=None)
     chosen = []
@@ -124,9 +129,9 @@ def sync(folder, binary, backfill, *, rows=None, get=fetch):
             if replay.get('schemaVersion') not in (1, 2) or replay['size'] != g['width'] or replay['size'] != g['height'] or replay.get('positions') is not None:
                 raise ValueError(f'{gid}: unexpected replay format')
             review.write_bytes(compact_replay(replay))
-            manifest['games'].append({'id': gid, 'black': g['players']['black']['username'], 'white': g['players']['white']['username'], 'blackId': g['players']['black']['id'], 'whiteId': g['players']['white']['id'], 'ended': g['ended'], 'result': result_label(g), 'size': replay['size'], 'moveCount': len(replay['moves']), 'review': review.name, 'sgf': sgf.name, 'playerColor': sides[0], 'rengo': bool(g.get('rengo')), 'sgfSha256': hashlib.sha256(raw).hexdigest(), 'status': 'pending'})
+            manifest['games'].append({'id': gid, 'black': g['players']['black']['username'], 'white': g['players']['white']['username'], 'blackId': g['players']['black']['id'], 'whiteId': g['players']['white']['id'], 'ended': g['ended'], 'result': result_label(g), 'size': replay['size'], 'moveCount': len(replay['moves']), 'review': review.name, 'sgf': sgf.name, 'playerColor': sides[0], 'rengo': bool(g.get('rengo')), 'provider': 'ogs', 'sgfSha256': hashlib.sha256(raw).hexdigest(), 'status': 'pending'})
             print(f'{gid}: {len(replay["moves"])} moves', flush=True)
-        manifest['games'].sort(key=lambda g: (g['ended'], g['id']), reverse=True)
+        manifest['games'].sort(key=lambda g: (g['ended'], str(g['id'])), reverse=True)
         index = stage / 'index.json'
         index.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         # A reader only observes a new list after every referenced file exists.

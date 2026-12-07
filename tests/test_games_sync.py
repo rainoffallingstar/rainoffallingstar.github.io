@@ -28,6 +28,11 @@ class Discovery(unittest.TestCase):
         rows = [game(i) for i in range(20, 9, -1)]
         self.assertEqual([g['id'] for g in select_games(rows, rows[2:5], backfill=2)], [20, 19, 15, 14])
 
+    def test_fox_games_do_not_move_the_ogs_cursor(self):
+        newer_fox = {'id': '1796564035030022782', 'ended': '2026-12-06T14:04:08Z', 'provider': 'fox'}
+        rows = [game(20), game(19)]
+        self.assertEqual([g['id'] for g in select_games(rows, [newer_fox], backfill=0)], [20, 19])
+
     def test_result_is_from_color_not_user(self):
         self.assertEqual(result_label({'black_lost': True, 'white_lost': False, 'outcome': 'Timeout'}), 'W+T')
         self.assertEqual(result_label({'white_lost': True, 'black_lost': False, 'outcome': '0.5 points'}), 'B+0.5')

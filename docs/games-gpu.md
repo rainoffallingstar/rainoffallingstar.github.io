@@ -5,6 +5,7 @@ Run from the blog root with Python 3.10+, Go, and the authenticated Google Colab
 ```sh
 mkdir -p tools/.cache/games-gpu
 go -C vendor/sgf2gif build -trimpath -o "$PWD/tools/.cache/games-gpu/sgf2gif" .
+python3 tools/games_fox.py                    # optional: import the Fox player's latest games
 python3 tools/games_colab.py --list-tiers   # 查看 GPU 等级与并行预设
 python3 tools/games_colab.py --tier T4
 ```

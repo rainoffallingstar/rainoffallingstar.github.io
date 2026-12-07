@@ -29,6 +29,11 @@
 - **GitHub API 有速率限制**：未认证每小时 60 次，解析官方引擎/权重时很容易耗尽（`403 rate limit exceeded`）。设置 `GITHUB_PAT` 或 `GH_TOKEN` 后，发往 `api.github.com` 的请求会带 Bearer token（限额 5000/小时）；权重下载走 `media.katagotraining.org`，不带 token。
 - **探测分配会泄漏实例**：直接 `colab new` 探测若遇连接重置，会在服务器留下未记录的分配，进而让后续 `412` 更频繁。探测后务必 `colab sessions` 核对并 `colab stop`；正常流水线由 `require_clean_server` 与按 endpoint 释放兜底，并在收尾用 `sweep_orphans` 回收延迟出现的未命名分配。
 - **Rengo 对局**：成员关系在 `rengo_black_team`/`rengo_white_team`，只看 `players` 会漏掉或判错颜色。取色时两者都要查。
+- **野狐棋谱 ID 超过 JS 安全整数**：`chessid` 是 19 位数字串，转成 `Number` 会丢精度并导致文件 404。索引、路由、`--ids` 全程按字符串处理。
+- **野狐时间是 UTC+8**：`starttime`/`endtime` 字段是北京时间，而 `gamestarttime`/`gameendtime` 是 UTC 秒。导入时把前者按 UTC+8 转到 UTC，否则在时间线上整体偏移 8 小时。
+- **野狐导入不动 `playerId`**：那个字段是 OGS 账号，`games_sync.py` 用它校验。野狐对局只标 `provider: fox`；OGS 增量游标也只统计 `provider` 为 `ogs` 的条目，避免一局新野狐棋把 OGS 新棋误判成“比最新更旧”。
+- **野狐段位编码**：`blackdan`/`whitedan` = 段位 + 17，即 18 = 1 段、19 = 2 段。筛选“1 段以上”时用自己的那一边，对手段位再高也不算。
+- **`includeOwnership` 改变缓存语义**：分析请求新增该字段后，旧检查点不含领地数据，检查点键把它纳入身份，避免复用旧结果。
 - **强预设的正确性**：分析请求必须 `reportAnalysisWinratesAs: BLACK` 且覆盖 0..N 全部手数；导出时逐位置校验，缺一个就拒绝发布，避免胜率曲线凭空断档。
 - **SM 利用率**：`nvidia-smi dmon -s u` 的启动窗口样本不代表稳态，统计时丢弃开始后 1 秒内的样本，并忽略非数字行。T4 在 32/32/1 下实测约 97%，是其余等级的基准锚点。
 - **运行信息校验**：GPU 端回报的配置 SHA-256、分析输入 SHA-256、引擎二进制 SHA-256 必须与控制端一致；官方引擎与权重的字节数和 SHA-256 必须匹配官网。任何一项不符就中止，不安装、不发布。
