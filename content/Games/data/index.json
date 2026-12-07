@@ -3,6 +3,24 @@
   "playerId": 519303,
   "games": [
     {
+      "id": "1796564035030022782",
+      "black": "fallinstar",
+      "white": "友邻",
+      "blackId": 27747677,
+      "whiteId": 1100773,
+      "ended": "2026-12-06T14:04:08Z",
+      "result": "B+0",
+      "size": 19,
+      "moveCount": 255,
+      "review": "1796564035030022782.json",
+      "sgf": "1796564035030022782.sgf",
+      "playerColor": "black",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "00b4146d39056d996aec25cee49fee065ac6799101c27747ae4dc6c4d577dffe",
+      "status": "ready"
+    },
+    {
       "id": 93087227,
       "black": "TUFU",
       "white": "rainoffallingstar1234",
@@ -17,7 +35,8 @@
       "playerColor": "white",
       "rengo": false,
       "sgfSha256": "1fbe36a4e2c803b7b3131c3f0d499ec11d5fee3970b6304cd14e55060b751a61",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
     },
     {
       "id": 93055034,
@@ -34,7 +53,8 @@
       "playerColor": "white",
       "rengo": false,
       "sgfSha256": "bb6c0a25f1dc73b473defc6d421b61410bd28d84bde54e892a33f25acbdc87c1",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
     },
     {
       "id": 93035093,
@@ -51,7 +71,8 @@
       "playerColor": "white",
       "rengo": false,
       "sgfSha256": "e2a106103846c5f96b4ad51ad0abc7e26053fcc4e85d8e86cec6688a343b61e8",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
     },
     {
       "id": 93030979,
@@ -68,7 +89,8 @@
       "playerColor": "white",
       "rengo": false,
       "sgfSha256": "11467c69500f9cc2e500abc16c60477ed25ee86635ecb2d6868d6a639dc7f1a9",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
     },
     {
       "id": 93028330,
@@ -85,7 +107,8 @@
       "playerColor": "black",
       "rengo": false,
       "sgfSha256": "1ec7e167ef0ef8e5542b3d911ae74c356203c6f11e0d9bd65c696d6531d4ccda",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
     },
     {
       "id": 93001660,
@@ -102,7 +125,8 @@
       "playerColor": "white",
       "rengo": false,
       "sgfSha256": "bbf6d1de649ecedc5d4fc70242a9a175cc9a8398e6c03ddf3a3c6c9a64bf79f9",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
     },
     {
       "id": 93001506,
@@ -119,7 +143,8 @@
       "playerColor": "white",
       "rengo": false,
       "sgfSha256": "42355fa96a7e5cf440a46cf1f267c39fdf2e081759e41f8a7aec704e3569b16e",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
     },
     {
       "id": 92999693,
@@ -136,7 +161,8 @@
       "playerColor": "white",
       "rengo": false,
       "sgfSha256": "661ded3dd74f23d460557b8ec1e3b8e65c079ac149161f24561d22ca9afbcb0f",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
     },
     {
       "id": 92998622,
@@ -153,6 +179,25 @@
       "playerColor": "white",
       "rengo": false,
       "sgfSha256": "0414403e2bd3b7e4761a2608d411110cdb6ecde24a08ccffdfb91d408ae16ed4",
+      "status": "ready",
+      "provider": "ogs"
+    },
+    {
+      "id": "1795958391030022283",
+      "black": "金哥点天元",
+      "white": "fallinstar",
+      "blackId": 26180238,
+      "whiteId": 27747677,
+      "ended": "2026-11-29T13:54:52Z",
+      "result": "B+R",
+      "size": 19,
+      "moveCount": 285,
+      "review": "1795958391030022283.json",
+      "sgf": "1795958391030022283.sgf",
+      "playerColor": "white",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "ca7af67c917e99970c1b02cab5d241cebf4ad97cca82c61082bc0037f0be3fa5",
       "status": "ready"
     },
     {
@@ -170,7 +215,8 @@
       "playerColor": "white",
       "rengo": false,
       "sgfSha256": "a46624be3adadac04f1a662d881e6ae8da08ef0a8846a05bfc08edd8a120b34e",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
     },
     {
       "id": 92916104,
@@ -187,7 +233,8 @@
       "playerColor": "black",
       "rengo": false,
       "sgfSha256": "bc1800482803c30081ed10a04b45ff7384ab6232393722a15e59d9e7a4c9b849",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
     },
     {
       "id": 92915353,
@@ -204,7 +251,62 @@
       "playerColor": "white",
       "rengo": false,
       "sgfSha256": "7a3341d3321a54a7ca6017bf3c94fcdb47dfca30f468319d85f4cf647fab7f6a",
+      "status": "ready",
+      "provider": "ogs"
+    },
+    {
+      "id": "1795880407030012439",
+      "black": "fallinstar",
+      "white": "lllkkklllk",
+      "blackId": 27747677,
+      "whiteId": 5825790,
+      "ended": "2026-11-28T16:06:46Z",
+      "result": "W+R",
+      "size": 19,
+      "moveCount": 310,
+      "review": "1795880407030012439.json",
+      "sgf": "1795880407030012439.sgf",
+      "playerColor": "black",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "b5393934d50743c8c5f5f92f68b7663134f5d32bfa84388e459859bfe0a55605",
       "status": "ready"
+    },
+    {
+      "id": "1795879738030012364",
+      "black": "黔中一蒿",
+      "white": "fallinstar",
+      "blackId": 602856,
+      "whiteId": 27747677,
+      "ended": "2026-11-28T15:39:38Z",
+      "result": "B+R",
+      "size": 19,
+      "moveCount": 147,
+      "review": "1795879738030012364.json",
+      "sgf": "1795879738030012364.sgf",
+      "playerColor": "white",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "4cb2131e93f8dc44037c1dff65e91be6f80f1a5e64585d34e2ca55a6d28908fe",
+      "status": "pending"
+    },
+    {
+      "id": "1795009624030012668",
+      "black": "fallinstar",
+      "white": "一缕轻风02",
+      "blackId": 27747677,
+      "whiteId": 168022,
+      "ended": "2026-11-18T14:10:26Z",
+      "result": "B+R",
+      "size": 19,
+      "moveCount": 255,
+      "review": "1795009624030012668.json",
+      "sgf": "1795009624030012668.sgf",
+      "playerColor": "black",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "b500dc076e95060833e33d304e54ded890db5d30864b6acb8b4ed60306d4742a",
+      "status": "pending"
     },
     {
       "id": 92479574,
@@ -221,7 +323,8 @@
       "playerColor": "white",
       "rengo": false,
       "sgfSha256": "04a5506e764b20a7f718feb1e7b2130d8b56586b71a1064d7c3de1570d883284",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
     },
     {
       "id": 92479319,
@@ -238,7 +341,44 @@
       "playerColor": "black",
       "rengo": false,
       "sgfSha256": "b529da58676980c427e88915d85a0367dc42eae074b07e9ef145461e50861950",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
+    },
+    {
+      "id": "1794581608030022396",
+      "black": "fallinstar",
+      "white": "品茗弈棋",
+      "blackId": 27747677,
+      "whiteId": 25978279,
+      "ended": "2026-11-13T15:17:27Z",
+      "result": "W+R",
+      "size": 19,
+      "moveCount": 246,
+      "review": "1794581608030022396.json",
+      "sgf": "1794581608030022396.sgf",
+      "playerColor": "black",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "a73d8543668f19cde5f1b0568fccf2a5358599a4c0691be2778733cde9a392de",
+      "status": "pending"
+    },
+    {
+      "id": "1794490317030022581",
+      "black": "fallinstar",
+      "white": "牧云野客",
+      "blackId": 27747677,
+      "whiteId": 533502864,
+      "ended": "2026-11-12T13:58:14Z",
+      "result": "W+R",
+      "size": 19,
+      "moveCount": 210,
+      "review": "1794490317030022581.json",
+      "sgf": "1794490317030022581.sgf",
+      "playerColor": "black",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "d63cc6d5c712d6c595321f3d1b3dbe98d49c958ee833ce9ab4dd4905592cd189",
+      "status": "pending"
     },
     {
       "id": 92421612,
@@ -255,7 +395,8 @@
       "playerColor": "white",
       "rengo": false,
       "sgfSha256": "c1307d75dcba10b582bf2e194bbd7276771490112a6230debe88a06b11581961",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
     },
     {
       "id": 92421470,
@@ -272,7 +413,134 @@
       "playerColor": "black",
       "rengo": false,
       "sgfSha256": "1a2fbcef3d5ce27d2fc6afdc1233f81d6de2ac87770b2edb03be038dbee10342",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
+    },
+    {
+      "id": "1794448907030022833",
+      "black": "V855451866",
+      "white": "fallinstar",
+      "blackId": 8554518,
+      "whiteId": 27747677,
+      "ended": "2026-11-12T02:12:40Z",
+      "result": "W+R",
+      "size": 19,
+      "moveCount": 152,
+      "review": "1794448907030022833.json",
+      "sgf": "1794448907030022833.sgf",
+      "playerColor": "white",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "3b6b29935c5a38ae4dbc5bc9d577ffaf00cdef55b078f6ec66b2bb94465c90b1",
+      "status": "pending"
+    },
+    {
+      "id": "1794406381030012069",
+      "black": "fallinstar",
+      "white": "大唐010236",
+      "blackId": 27747677,
+      "whiteId": 6097115,
+      "ended": "2026-11-11T14:32:38Z",
+      "result": "B+R",
+      "size": 19,
+      "moveCount": 173,
+      "review": "1794406381030012069.json",
+      "sgf": "1794406381030012069.sgf",
+      "playerColor": "black",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "96a4a2d132775a2bca36206c4c5333c5a828e7ad2b973a70a2d069ed975801e9",
+      "status": "pending"
+    },
+    {
+      "id": "1794233957030012014",
+      "black": "fallinstar",
+      "white": "柠檬很甜吖",
+      "blackId": 27747677,
+      "whiteId": 532848511,
+      "ended": "2026-11-09T14:57:10Z",
+      "result": "B+R",
+      "size": 19,
+      "moveCount": 260,
+      "review": "1794233957030012014.json",
+      "sgf": "1794233957030012014.sgf",
+      "playerColor": "black",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "c692700dfd698afdd3325e04acd520d7918551692ac22ad0d8104fe26e48b50e",
+      "status": "pending"
+    },
+    {
+      "id": "1794128194030022886",
+      "black": "fallinstar",
+      "white": "三晋",
+      "blackId": 27747677,
+      "whiteId": 4977302,
+      "ended": "2026-11-08T09:20:08Z",
+      "result": "B+R",
+      "size": 19,
+      "moveCount": 249,
+      "review": "1794128194030022886.json",
+      "sgf": "1794128194030022886.sgf",
+      "playerColor": "black",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "465194172ab56e8538679438fc225e9e6406f7e3d81355b98123652325651f8e",
+      "status": "pending"
+    },
+    {
+      "id": "1794127094030012890",
+      "black": "fallinstar",
+      "white": "苍山晓楠",
+      "blackId": 27747677,
+      "whiteId": 532807994,
+      "ended": "2026-11-08T08:53:05Z",
+      "result": "B+0",
+      "size": 19,
+      "moveCount": 145,
+      "review": "1794127094030012890.json",
+      "sgf": "1794127094030012890.sgf",
+      "playerColor": "black",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "6a433c46da58315f362ad4955e7d49038ba287fb8c090a69015ac6b297e79880",
+      "status": "pending"
+    },
+    {
+      "id": "1793778914030022858",
+      "black": "V500019600",
+      "white": "fallinstar",
+      "blackId": 500019600,
+      "whiteId": 27747677,
+      "ended": "2026-11-04T08:28:09Z",
+      "result": "B+R",
+      "size": 19,
+      "moveCount": 241,
+      "review": "1793778914030022858.json",
+      "sgf": "1793778914030022858.sgf",
+      "playerColor": "white",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "ae6950f5030fbf44a403e1b11da6765097433395d16e8d4512ca181258d781c8",
+      "status": "pending"
+    },
+    {
+      "id": "1793771497030012652",
+      "black": "疯狂林SIR",
+      "white": "fallinstar",
+      "blackId": 533525085,
+      "whiteId": 27747677,
+      "ended": "2026-11-04T06:22:32Z",
+      "result": "B+0.75",
+      "size": 19,
+      "moveCount": 295,
+      "review": "1793771497030012652.json",
+      "sgf": "1793771497030012652.sgf",
+      "playerColor": "white",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "0aec07d0c216f2f68bdb0bd85e7fa6e1d51fb03fbe84f53dfcffee8594974e77",
+      "status": "pending"
     },
     {
       "id": 91365397,
@@ -289,7 +557,116 @@
       "playerColor": "black",
       "rengo": true,
       "sgfSha256": "7896ec04187e906d895416f349861f978a594cdb34f93294969dbfadb097e488",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
+    },
+    {
+      "id": "1792677323030014166",
+      "black": "野狐高段4D",
+      "white": "fallinstar",
+      "blackId": 510000912,
+      "whiteId": 27747677,
+      "ended": "2026-10-22T14:05:52Z",
+      "result": "W+R",
+      "size": 19,
+      "moveCount": 152,
+      "review": "1792677323030014166.json",
+      "sgf": "1792677323030014166.sgf",
+      "playerColor": "white",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "75262d76a7e37306b5a2fdc627c4f7e90a2501b4862fa97c5b884b4f27cd9afb",
+      "status": "pending"
+    },
+    {
+      "id": "1792676287030012858",
+      "black": "慕容小兔",
+      "white": "fallinstar",
+      "blackId": 257971,
+      "whiteId": 27747677,
+      "ended": "2026-10-22T13:51:19Z",
+      "result": "W+R",
+      "size": 19,
+      "moveCount": 165,
+      "review": "1792676287030012858.json",
+      "sgf": "1792676287030012858.sgf",
+      "playerColor": "white",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "236a1c2d919145c24371714eea5cb06715139cb3940bc154bbf522d8176efa08",
+      "status": "pending"
+    },
+    {
+      "id": "1792596863030012561",
+      "black": "半目黑白",
+      "white": "fallinstar",
+      "blackId": 531710399,
+      "whiteId": 27747677,
+      "ended": "2026-10-21T15:53:20Z",
+      "result": "B+R",
+      "size": 19,
+      "moveCount": 185,
+      "review": "1792596863030012561.json",
+      "sgf": "1792596863030012561.sgf",
+      "playerColor": "white",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "5fbbebac6cd6613725ccd91263abbdb3b6719f4dee6dcd6aa8e44d491cfb475f",
+      "status": "pending"
+    },
+    {
+      "id": "1792466038030032270",
+      "black": "dad0102",
+      "white": "fallinstar",
+      "blackId": 3623751,
+      "whiteId": 27747677,
+      "ended": "2026-10-20T03:16:28Z",
+      "result": "B+6.75",
+      "size": 9,
+      "moveCount": 31,
+      "review": "1792466038030032270.json",
+      "sgf": "1792466038030032270.sgf",
+      "playerColor": "white",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "5710f177e740fbd07caff570ad36f2575d9c5853fde8e0e8a6529e29b96e700a",
+      "status": "pending"
+    },
+    {
+      "id": "1792465767030034908",
+      "black": "V531491623",
+      "white": "fallinstar",
+      "blackId": 531491623,
+      "whiteId": 27747677,
+      "ended": "2026-10-20T03:13:48Z",
+      "result": "W+R",
+      "size": 9,
+      "moveCount": 40,
+      "review": "1792465767030034908.json",
+      "sgf": "1792465767030034908.sgf",
+      "playerColor": "white",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "e99473d12c398958ec717a2b931b5baf8d3343e93f89630e879f2bcd9552a6b1",
+      "status": "pending"
+    },
+    {
+      "id": "1792464712030033781",
+      "black": "fallinstar",
+      "white": "ckwwjs",
+      "blackId": 27747677,
+      "whiteId": 1795140,
+      "ended": "2026-10-20T02:53:02Z",
+      "result": "W+2.25",
+      "size": 9,
+      "moveCount": 30,
+      "review": "1792464712030033781.json",
+      "sgf": "1792464712030033781.sgf",
+      "playerColor": "black",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "7ef158a3b1b20c38e3a61f5e16a22237b7d4da167c23c0c1c1df7840b1805943",
+      "status": "pending"
     },
     {
       "id": 91727518,
@@ -306,7 +683,8 @@
       "playerColor": "white",
       "rengo": false,
       "sgfSha256": "330a136ffefb54e14c08dfdcaf8d94a2bb066ecfe4a3733e71568f28d7ba8936",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
     },
     {
       "id": 91399133,
@@ -323,7 +701,8 @@
       "playerColor": "white",
       "rengo": false,
       "sgfSha256": "dcda22bd5df0018c4d8b0f463003ccaabec1eaeaad2013eb45bd4aabb7dac5cd",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
     },
     {
       "id": 91395639,
@@ -340,7 +719,8 @@
       "playerColor": "black",
       "rengo": false,
       "sgfSha256": "9ff171424b8a36a0154173e04d323dc90db3ab1a4dd721b929c972d0ab3e7d40",
-      "status": "ready"
+      "status": "ready",
+      "provider": "ogs"
     }
   ]
 }
