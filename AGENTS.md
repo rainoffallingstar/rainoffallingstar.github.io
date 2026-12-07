@@ -29,7 +29,7 @@ The working branch is `githubversion`; pushes to it deploy the site.
 │   │   └── index.typ        # Listing page over content/_data/writings.typ
 │   ├── Games/               # Games dashboard page + imported game data
 │   │   ├── index.typ        # Dashboard/reviewer shell (loads assets/games.*)
-│   │   └── data/            # index.json, <id>.sgf, <id>.json replay/review
+│   │   └── data/            # index.json, layout.json, <id>.sgf, <id>.json replay/review
 │   ├── About/ Links/ Docs/ CV/
 │   ├── _data/posts.typ      # Post index shared by home, timeline, pager
 │   ├── _data/writings.typ   # Writings index for /Writings/ (maintained by sync)
@@ -53,6 +53,7 @@ The working branch is `githubversion`; pushes to it deploy the site.
 │   ├── games_sync.py        # Import OGS games → content/Games/data
 │   ├── games_fox.py         # Import Fox (野狐) games → content/Games/data
 │   ├── games_data.py        # Compact replay JSON to schema v2 before publish
+│   ├── games_layout.py      # Precompute opening-hotspot stats → data/layout.json
 │   ├── games_colab.py       # Colab/KataGo batch controller + publish
 │   └── games_gpu_worker.py  # Worker embedded in the Colab kernel script
 ├── docs/
@@ -63,6 +64,7 @@ The working branch is `githubversion`; pushes to it deploy the site.
 │   ├── test_games_sync.py   # OGS import unit tests
 │   ├── test_games_fox.py    # Fox import unit tests
 │   ├── test_games_data.py   # Replay compaction contract
+│   ├── test_games_layout.py # Opening-hotspot summary unit tests
 │   ├── test_sync_notion.py  # Notion sync routing/index unit tests
 │   └── games_browser.py     # Playwright dashboard/reviewer tests
 ├── build.py                 # Primary build pipeline
@@ -304,6 +306,22 @@ Data contract in `content/Games/data/`:
   `ownership` (per-intersection `−1..1`, row-major) enables the 目数分布 view.
 - A `ready` replay also carries `provenance` (SGF/query/analysis/exporter
   digests, exact config and digest, runs, and the attempt for each turn).
+- `layout.json` — precomputed opening-hotspot summary for the index page's
+  sidebar card, `schemaVersion: 1`. `tools/games_layout.py` counts the player's
+  own moves in the first `openingPly` (50) plies over every 19×19, non-rengo
+  game that has a `playerColor`, and emits `buckets.all` / `black` / `white`
+  with `games`, per-intersection `points` (GTP name → count), `first` (first-move
+  shape histogram), `top` (3 entries), `max`, plus `pointShapes` for every point.
+  `build.py` (`build_games_layout`) regenerates it before copying content; it is
+  ~12 KB, so the sidebar never loads the 6.9 MB of reviews.
+
+The index page is a two-column layout at 1100px and wider: the list column is
+700px, the opening-hotspot card is a sticky right rail (`top: 80px`, 320–360px,
+`#DC2626` ramp, 全部 / 执黑 / 执白 tabs). Below 1100px it stacks and the card
+caps at `26rem`. The list carries filter pills (全部 / 野狐围棋 / OGS / 仅看胜局),
+an overall win-rate bar, per-game 胜/负 seals, sticky `YYYY · N 局` year headers,
+and `日期 · 平台 · N 手` metadata; rows hover with a warm card wash and a 4px
+shift. The user's own name gets `.g-player.is-self`.
 
 `tools/games_data.py` owns the v2 shape: `compact_review` drops snapshots and
 trims search trees, `compact_bytes` serialises compactly. Publishing always
@@ -325,9 +343,20 @@ table with the recommended best move and a loss sparkbar. Hovering a candidate
 circle on the board previews its line the same way the candidate list does; a
 click locks or releases it. The score-lead axis is clipped to the 5–95%
 quantile so endgame outliers (a dead group scored at 150+ points) do not
-flatten the curve; the chart note says when clipping is active. A board toggle
-cycles stone numbering between 仅末手, 全部 and 无; another shows or hides the
-AI candidate markers. It fetches the review in parallel with the index and
+flatten the curve; the chart note says when clipping is active. Board toggles
+cycle stone numbering between 无 (default), 仅末手 and 全部; another shows or
+hides the AI candidate markers. 试下 (trial play) extends the current position:
+clicking any empty point that is not a candidate starts it and appends a stone
+there, later clicks keep alternating colours, clicking the newest trial stone
+or 撤销一手 undoes it, and `←` / `→` step inside the branch (leaving at its
+start or end). Playing again after stepping back truncates the branch; playing
+from an AI branch or the main line opens a new trial branch. The trial hint sits
+in the right rail under the chart so the board keeps its size. Stepping to another
+ply returns to the main line while keeping the variation in the right-rail 分支树 tab
+(`#games-tab-cands` / `#games-tab-tree`), which also stores saved AI candidate PVs
+(`＋ 存为分支`) and exports them as standard SGF variations (`<id>-study.sgf`) via
+the SGF download link. Trial stones use `.trial-stone` with the move numbers drawn
+when numbering is on. It fetches the review in parallel with the index and
 prefetches reviews on list hover.
 
 On screens 1100px and wider the review is a three-column one-screen workbench
@@ -413,7 +442,7 @@ finished review. Run it after other edits to the Games index.
 Test commands:
 
 ```bash
-python3 -m unittest discover -s tests -p 'test_*.py'   # sync, Fox import, compaction units
+python3 -m unittest discover -s tests -p 'test_*.py'   # sync, Fox import, compaction, layout units
 python3 tools/games_gpu_test.py                        # controller/publish units
 python3 tests/games_browser.py                         # Playwright (desktop + 360px)
 ```

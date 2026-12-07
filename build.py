@@ -35,6 +35,7 @@ Tufted Blog Template 构建脚本
 
 import argparse
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -57,6 +58,9 @@ from urllib.parse import urljoin, urlsplit
 CONTENT_DIR = Path("content")  # 源文件目录
 SITE_DIR = Path("_site")  # 输出目录
 ASSETS_DIR = Path("assets")  # 静态资源目录
+TOOLS_DIR = Path("tools")  # 辅助脚本目录
+sys.path.insert(0, str(TOOLS_DIR))
+import games_layout  # noqa: E402  tools/games_layout.py 汇总目录页的热点图
 CONFIG_FILE = Path("config.typ")  # 全局配置文件
 MATHML_MIN_TYPST_VERSION = (0, 15, 0)
 
@@ -1561,6 +1565,29 @@ Sitemap: {site_url}/sitemap.xml
         return False
 
 
+def build_games_layout() -> bool:
+    """
+    从全部 19 路棋谱汇总前 50 手落点，写入 content/Games/data/layout.json。
+
+    目录页只读这一份汇总来画布局热点图，因此不需要在浏览器里加载
+    每局数 MB 的复盘文件。复盘或索引变化时，输出随之更新。
+    """
+    data = CONTENT_DIR / "Games" / "data"
+    target = data / "layout.json"
+    if not (data / "index.json").exists():
+        return True
+    try:
+        payload = games_layout.summarise(data)
+        raw = (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        if not target.exists() or target.read_bytes() != raw:
+            target.write_bytes(raw)
+        print(f"  ✓ 布局热点：{payload['games']} 局 19 路")
+        return True
+    except (OSError, ValueError) as e:
+        print(f"  ⚠ 生成布局热点失败: {e}")
+        return True
+
+
 def build(force: bool = False) -> bool:
     """
     完整构建：HTML + PDF + 资源。
@@ -1587,6 +1614,7 @@ def build(force: bool = False) -> bool:
     print()
 
     results.append(copy_assets())
+    results.append(build_games_layout())
     results.append(copy_content_assets(force))
     results.append(check_font_coverage())
 

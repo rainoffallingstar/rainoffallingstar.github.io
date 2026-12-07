@@ -272,7 +272,11 @@ class GamesBrowser(unittest.TestCase):
         p.goto(self.url + "#game/501/3")
         toggle = p.locator("#games-numbers")
         label = p.locator("#games-numbers-label")
-        # Default: only the latest move keeps a number (moves 1 and 3 are on board).
+        # Default: no move numbers are drawn (moves 1 and 3 are on board).
+        expect(label).to_have_text("无")
+        expect(toggle).to_have_attribute("aria-pressed", "false")
+        expect(p.locator("#games-board .move-num")).to_have_count(0)
+        toggle.click()
         expect(label).to_have_text("仅末手")
         expect(p.locator("#games-board .move-num")).to_have_count(1)
         toggle.click()
@@ -283,9 +287,175 @@ class GamesBrowser(unittest.TestCase):
         expect(label).to_have_text("无")
         expect(toggle).to_have_attribute("aria-pressed", "false")
         expect(p.locator("#games-board .move-num")).to_have_count(0)
-        toggle.click()
-        expect(label).to_have_text("仅末手")
-        expect(toggle).to_have_attribute("aria-pressed", "true")
+
+    def test_trial_play_adds_and_undoes_moves(self):
+        p = self.page
+        p.goto(self.url + "#game/501/3")
+        trial = p.locator("#games-trial")
+        expect(trial).to_have_attribute("aria-pressed", "false")
+        trial.click()
+        expect(trial).to_have_attribute("aria-pressed", "true")
+        expect(p.locator("#games-trial-note")).to_contain_text("试下已开启")
+        board = p.locator("#games-board svg.g-board")
+        box = board.bounding_box()
+        # 5x5 board: MARGIN=30, CELL=24, so C3 sits at 78/156 of the viewBox.
+        def click_point(gx, gy):
+            p.mouse.click(box["x"] + box["width"] * (30 + gx * 24) / 156,
+                          box["y"] + box["height"] * (30 + gy * 24) / 156)
+        click_point(2, 2)
+        expect(p.locator("#games-board .trial-stone")).to_have_count(1)
+        expect(p.locator("#games-trial-undo")).to_be_visible()
+        click_point(1, 1)
+        expect(p.locator("#games-board .trial-stone")).to_have_count(2)
+        p.locator("#games-trial-undo").click()
+        expect(p.locator("#games-board .trial-stone")).to_have_count(1)
+        expect(p.locator("#games-trial-note")).to_contain_text("试下中")
+        # Stepping through the game leaves trial mode while preserving the branch in the tree.
+        slider = p.get_by_role("slider", name="手数", exact=True)
+        slider.focus()
+        slider.press("ArrowLeft")
+        slider.press("ArrowLeft")
+        expect(p.locator("#games-board .trial-stone")).to_have_count(0)
+        expect(p.locator("#games-trial")).to_have_attribute("aria-pressed", "false")
+        expect(p.locator("#games-trial-note")).to_be_hidden()
+        expect(p.locator("#games-tree-count")).to_have_text("1")
+
+    def test_clicking_a_plain_empty_point_starts_trial_play(self):
+        p = self.page
+        p.goto(self.url + "#game/501/3")
+        board = p.locator("#games-board svg.g-board")
+        box = board.bounding_box()
+        p.mouse.click(box["x"] + box["width"] * (30 + 2 * 24) / 156,
+                      box["y"] + box["height"] * (30 + 2 * 24) / 156)
+        expect(p.locator("#games-trial")).to_have_attribute("aria-pressed", "true")
+        expect(p.locator("#games-board .trial-stone")).to_have_count(1)
+        expect(p.locator("#games-trial-note")).to_contain_text("试下中")
+
+    def test_trial_play_captures_real_stones(self):
+        # White C3 is in atari; Black fills its last liberty at C2.
+        rows = [".....", "..B..", ".BWB.", ".....", "....."]
+        self.game.update(initialBoard=rows, moves=[dict(color="B", point=None, gtp="pass")],
+                         positions=[dict(blackWinrate=.5, blackScoreLead=0, candidates=[]), None])
+        p = self.page
+        p.goto(self.url + "#game/501/0")
+        board = p.locator("#games-board svg.g-board")
+        box = board.bounding_box()
+        p.mouse.click(box["x"] + box["width"] * (30 + 2 * 24) / 156,
+                      box["y"] + box["height"] * (30 + 3 * 24) / 156)
+        expect(p.locator("#games-board .trial-stone")).to_have_count(1)
+        expect(p.locator('#games-board .pv-captured[data-stone="C3"]')).to_have_count(1)
+
+    def test_save_ai_branch_updates_tree_and_candidate_click_only_previews(self):
+        p = self.page
+        p.goto(self.url + "#game/501/0")
+        expect(p.locator("#games-tab-cands")).to_have_attribute("aria-selected", "true")
+        expect(p.locator("#games-tree-count")).to_have_text("0")
+        # Clicking a candidate item still only previews and does not save a branch.
+        p.locator("#games-candidates li").first.click()
+        expect(p.locator("#games-board .pv-stone")).to_have_count(2)
+        expect(p.locator("#games-tree-count")).to_have_text("0")
+        expect(p.locator("#games-tab-cands")).to_have_attribute("aria-selected", "true")
+        # Release lock before saving so we also verify button does not trigger preview.
+        p.locator("#games-candidates li").first.click()
+        expect(p.locator("#games-board .pv-stone")).to_have_count(0)
+        p.locator("#games-candidates li").first.locator(".g-save-branch").click()
+        expect(p.locator("#games-tree-count")).to_have_text("1")
+        expect(p.locator("#games-tab-tree")).to_have_attribute("aria-selected", "true")
+        expect(p.locator("#games-tree")).to_be_visible()
+        expect(p.locator("#games-tree")).to_contain_text("实战第 0 手")
+        expect(p.locator("#games-tree")).to_contain_text("AI 一选")
+        expect(p.locator("#games-tree .g-tree-node")).to_have_count(2)
+        expect(p.locator("#games-return-main")).to_have_count(0)
+        expect(p.locator("#games-board .pv-stone")).to_have_count(0)
+        # Switch back to candidates with ArrowLeft; duplicate save is ignored.
+        p.locator("#games-tab-tree").focus()
+        p.locator("#games-tab-tree").press("ArrowLeft")
+        expect(p.locator("#games-tab-cands")).to_have_attribute("aria-selected", "true")
+        p.locator("#games-candidates li").first.locator(".g-save-branch").click()
+        expect(p.locator("#games-tree-count")).to_have_text("1")
+        # Saving candidate 2 skips the leading pass and stores C3.
+        p.locator("#games-tab-cands").click()
+        p.locator("#games-candidates li").nth(1).locator(".g-save-branch").click()
+        expect(p.locator("#games-tree-count")).to_have_text("2")
+        expect(p.locator("#games-tree .g-tree-node")).to_have_count(3)
+
+    def test_trial_branch_undo_return_main_and_delete(self):
+        p = self.page
+        p.goto(self.url + "#game/501/3")
+        board = p.locator("#games-board svg.g-board")
+        box = board.bounding_box()
+
+        def click_point(gx, gy):
+            p.mouse.click(box["x"] + box["width"] * (30 + gx * 24) / 156,
+                          box["y"] + box["height"] * (30 + gy * 24) / 156)
+
+        click_point(2, 2)
+        expect(p.locator("#games-tab-tree")).to_have_attribute("aria-selected", "true")
+        expect(p.locator("#games-tree-count")).to_have_text("1")
+        expect(p.locator("#games-tree")).to_contain_text("实战第 3 手")
+        expect(p.locator("#games-tree")).to_contain_text("我的试下")
+        expect(p.locator("#games-tree .g-tree-node.is-active")).to_contain_text("C3")
+        expect(p.locator("#games-return-main")).to_be_visible()
+        click_point(1, 1)
+        expect(p.locator("#games-tree .g-tree-node")).to_have_count(2)
+        expect(p.locator("#games-board .trial-stone")).to_have_count(2)
+        # Return to main line keeps the branch in the tree.
+        p.locator("#games-return-main").click()
+        expect(p.locator("#games-return-main")).to_have_count(0)
+        expect(p.locator("#games-board .trial-stone")).to_have_count(0)
+        expect(p.locator("#games-trial")).to_have_attribute("aria-pressed", "false")
+        expect(p.locator("#games-tree-count")).to_have_text("1")
+        # Jump back into the branch via tree node and undo both moves.
+        p.locator("#games-tree .g-tree-node").nth(1).click()
+        expect(p.locator("#games-board .trial-stone")).to_have_count(2)
+        p.locator("#games-trial-undo").click()
+        expect(p.locator("#games-tree .g-tree-node")).to_have_count(1)
+        p.locator("#games-trial-undo").click()
+        expect(p.locator("#games-tree-count")).to_have_text("0")
+        expect(p.locator("#games-tree")).to_contain_text("暂无变化分支")
+
+    def test_trial_branch_keyboard_and_truncation(self):
+        p = self.page
+        p.goto(self.url + "#game/501/3")
+        board = p.locator("#games-board svg.g-board")
+
+        def click_point(gx, gy):
+            box = board.bounding_box()
+            p.mouse.click(box["x"] + box["width"] * (30 + gx * 24) / 156,
+                          box["y"] + box["height"] * (30 + gy * 24) / 156)
+
+        click_point(2, 2)
+        click_point(1, 1)
+        expect(p.locator("#games-tree .g-tree-node")).to_have_count(2)
+        board.focus()
+        p.keyboard.press("ArrowLeft")
+        expect(p.locator("#games-tree .g-tree-node.is-active")).to_contain_text("C3")
+        expect(p.locator("#games-board .trial-stone")).to_have_count(1)
+        # Playing again from the earlier position truncates instead of forking.
+        click_point(1, 1)
+        expect(p.locator("#games-tree-count")).to_have_text("1")
+        expect(p.locator("#games-tree .g-tree-node")).to_have_count(2)
+        # Stepping left past the branch start returns to the anchor.
+        p.keyboard.press("ArrowLeft")
+        expect(p.locator("#games-tree .g-tree-node.is-active")).to_contain_text("C3")
+        p.keyboard.press("ArrowLeft")
+        expect(p.locator("#games-return-main")).to_have_count(0)
+        expect(p.locator("#games-trial")).to_have_attribute("aria-pressed", "false")
+
+    def test_export_sgf_with_variations(self):
+        p = self.page
+        p.goto(self.url + "#game/501/0")
+        p.locator("#games-candidates li").first.locator(".g-save-branch").click()
+        expect(p.locator("#games-tree-count")).to_have_text("1")
+        with p.expect_download() as dl_info:
+            p.get_by_role("link", name="下载 SGF").click()
+        download = dl_info.value
+        self.assertEqual(download.suggested_filename, "501-study.sgf")
+        content = Path(download.path()).read_text(encoding="utf-8")
+        self.assertIn("GM[1]FF[4]CA[UTF-8]SZ[5]", content)
+        self.assertIn("PB[黑方样本]PW[白方样本]", content)
+        self.assertIn("(;B[ab];W[];B[bc];W[db];B[])", content)
+        self.assertIn("(;B[ab]C[AI 一选];W[bc])", content)
 
     def test_grade_badge_jumps_to_the_same_side(self):
         self.game["positions"] = [dict(blackWinrate=.50, blackScoreLead=0, candidates=[]),
