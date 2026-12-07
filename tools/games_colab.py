@@ -25,6 +25,7 @@ import time
 from urllib.parse import urlparse
 import uuid
 
+from games_data import compact_bytes as compact_replay
 from games_gpu_worker import PREFIX, compact, download_verified, file_sha256, open_url
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -267,8 +268,10 @@ def unchanged_sgf(path: Path, item: dict, sha: str) -> bool:
 
 
 def publish(index_path: Path, item: dict, sgf_sha: str, review: bytes) -> None:
+    # Always store schema v2: no per-move boards, trimmed search trees.
+    review = compact_replay(review)
     replacement = json.loads(review)
-    if (replacement.get('schemaVersion') != 1 or not isinstance(replacement.get('moves'), list)
+    if (replacement.get('schemaVersion') != 2 or not isinstance(replacement.get('moves'), list)
             or not isinstance(replacement.get('positions'), list)
             or len(replacement['positions']) != len(replacement['moves']) + 1):
         raise ValueError(f'{item["id"]} 的评审未包含所有位置')
@@ -281,10 +284,11 @@ def publish(index_path: Path, item: dict, sgf_sha: str, review: bytes) -> None:
         raise ValueError(f'{item["id"]} 的 SGF 或发布状态已更改')
     dest = index_path.parent / current['review']
     previous = dest.read_bytes() if dest.exists() else None
-    if previous is not None and previous != review:
-        replay = json.loads(previous)
+    previous_compact = compact_replay(json.loads(previous)) if previous is not None else None
+    if previous_compact is not None and previous_compact != review:
+        replay = json.loads(previous_compact)
         replacement = json.loads(review)
-        if (replay.get('schemaVersion') != 1 or 'positions' not in replay
+        if (replay.get('schemaVersion') != 2 or 'positions' not in replay
                 or replay['positions'] is not None or any(
                     replacement.get(key) != value for key, value in replay.items() if key != 'positions')):
             raise ValueError(f'已有不同的评审文件 {dest}')
@@ -292,7 +296,8 @@ def publish(index_path: Path, item: dict, sgf_sha: str, review: bytes) -> None:
         raise ValueError(f'{item["id"]} 的索引或评审在发布时已更改')
     if previous != review:
         atomic_write(dest, review)
-    if dest.read_bytes() != review or not unchanged_sgf(index_path.parent / current['sgf'], current, sgf_sha):
+    if (dest.read_bytes() if dest.exists() else None) != review or not unchanged_sgf(
+            index_path.parent / current['sgf'], current, sgf_sha):
         raise ValueError(f'{item["id"]} 的评审或 SGF 在发布时已更改')
     if index_path.read_bytes() != raw:
         raise ValueError('Games 索引在发布时已更改；重新运行以使用最新索引')

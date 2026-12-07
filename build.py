@@ -387,6 +387,8 @@ SHELL_ASSETS = (
     Path("assets/custom.css"),
     Path("assets/site.css"),
     Path("assets/site.js"),
+    Path("assets/games.css"),
+    Path("assets/games.js"),
 )
 
 

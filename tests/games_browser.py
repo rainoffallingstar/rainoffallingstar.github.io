@@ -21,18 +21,17 @@ def metadata(game_id: int, state: str) -> dict:
 
 def sample() -> dict:
     start = ["WB...", ".....", ".....", ".....", "....."]
-    captured = [".B...", "B....", ".....", ".....", "....."]
-    later = [*captured[:2], ".B...", *captured[3:]]
-    last = [later[0], "B..W.", *later[2:]]
-    moves = [dict(color=c, point=p, board=b, gtp=g) for c, p, b, g in (
-        ("B", [0, 1], captured, "A4"), ("W", None, captured, "pass"),
-        ("B", [1, 2], later, "B3"), ("W", [3, 1], last, "D4"), ("B", None, last, "pass"))]
+    moves = [dict(color=c, point=p, gtp=g) for c, p, g in (
+        ("B", [0, 1], "A4"), ("W", None, "pass"), ("B", [1, 2], "B3"),
+        ("W", [3, 1], "D4"), ("B", None, "pass"))]
     candidates = [dict(move="A4", blackWinrate=.53, visits=73, pv=["A4", "B3"]),
                   dict(move="pass", blackWinrate=.49, visits=9, pv=["pass", "C3"])]
     positions = [dict(blackWinrate=v, blackScoreLead=0, candidates=[]) if v is not None else None
                  for v in (.50, .45, .55, None, .65, .75)]
     positions[0]["candidates"] = candidates
-    return dict(schemaVersion=1, size=5, initialBoard=start, moves=moves, positions=positions)
+    positions[1]["candidates"] = [dict(move="C3", blackWinrate=.46, visits=20, pv=["C3"])]
+    positions[4]["candidates"] = [dict(move="D4", blackWinrate=.62, visits=12, pv=["D4"])]
+    return dict(schemaVersion=2, size=5, initialBoard=start, moves=moves, positions=positions)
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -96,6 +95,7 @@ class GamesBrowser(unittest.TestCase):
         expect(game).to_contain_text("黑方样本")
         game.focus()
         game.press("Enter")
+        expect(p.locator("#games-title")).to_contain_text("黑方样本")
         p.get_by_role("heading", level=1).press("ArrowRight")
         self.assertTrue(p.url.endswith("#game/501/1"))
         expect(p.get_by_role("link", name="下载 SGF")).to_have_attribute("href", "/Games/data/501.sgf")
@@ -134,6 +134,133 @@ class GamesBrowser(unittest.TestCase):
         slider.focus()
         slider.press("ArrowRight")
         expect(slider).to_have_value("1")
+
+    def test_overview_summary_badges_and_table_columns(self):
+        p = self.page
+        p.goto(self.url + "#game/501/1")
+        overview = p.locator("#games-overview")
+        expect(overview).to_contain_text("吻合度")
+        expect(overview).to_contain_text("平均损失")
+        expect(overview).to_contain_text("50%")
+        expect(overview).to_contain_text("2.5%")
+        rows = p.locator("#games-moves tbody tr")
+        expect(rows.nth(1)).to_contain_text("一选")
+        expect(rows.nth(1).locator(".g-spark--bad")).to_have_count(1)
+        expect(rows.nth(2)).to_contain_text("推荐 C3")
+        overview.locator(".g-badge--severe").first.click()
+        expect(p.get_by_role("slider", name="手数", exact=True)).to_have_value("2")
+
+    def test_candidate_hover_preview_and_lock(self):
+        p = self.page
+        p.goto(self.url + "#game/501/0")
+        stones = p.locator("#games-board .pv-stone")
+        expect(stones).to_have_count(0)
+        p.locator("#games-candidates li").first.hover()
+        expect(stones).to_have_count(2)
+        p.mouse.move(4, 4)
+        expect(stones).to_have_count(0)
+        p.locator("#games-candidates li").first.click()
+        expect(stones).to_have_count(2)
+        p.mouse.move(4, 4)
+        expect(stones).to_have_count(2)
+        # A pass inside a variation flips the player instead of ending the line.
+        p.locator("#games-candidates li").nth(1).click()
+        expect(stones).to_have_count(1)
+        p.get_by_role("button", name="下一手", exact=True).click()
+        expect(stones).to_have_count(0)
+
+    def test_board_candidate_circle_previews_its_line(self):
+        p = self.page
+        p.goto(self.url + "#game/501/0")
+        stones = p.locator("#games-board .pv-stone")
+        circle = p.locator("#games-board .candidate").first
+        expect(stones).to_have_count(0)
+        circle.hover()
+        expect(stones).to_have_count(2)
+        p.mouse.move(4, 4)
+        expect(stones).to_have_count(0)
+        circle.click()
+        expect(stones).to_have_count(2)
+        p.mouse.move(4, 4)
+        expect(stones).to_have_count(2)
+
+    def test_score_mode_and_key_moments(self):
+        p = self.page
+        p.goto(self.url + "#game/501/1")
+        moments = p.locator("#games-curve .moment")
+        expect(moments).to_have_count(2)
+        p.locator('#games-curve .moment[data-ply="2"]').click()
+        expect(p.get_by_role("slider", name="手数", exact=True)).to_have_value("2")
+        p.get_by_role("button", name="目差", exact=True).click()
+        expect(p.get_by_role("slider", name="黑方目差曲线")).to_be_visible()
+        expect(p.locator("#games-mode-score")).to_have_attribute("aria-pressed", "true")
+        expect(p.locator("#games-chart-note")).to_contain_text("目差")
+        p.get_by_role("button", name="胜率", exact=True).click()
+        expect(p.get_by_role("slider", name="黑方胜率曲线")).to_be_visible()
+
+    def test_direct_link_starts_review_before_index_resolves(self):
+        p = self.page
+        seen = []
+        p.on("request", lambda r: seen.append(r.url.rsplit("/", 1)[-1]) if "/Games/data/" in r.url else None)
+        p.goto(self.url + "#game/501/0")
+        expect(p.locator("#games-board svg")).to_have_count(1)
+        self.assertIn("501.json", seen)
+        self.assertIn("index.json", seen)
+        self.assertLess(seen.index("501.json"), seen.index("index.json"))
+
+    def test_list_prefetches_the_hovered_review(self):
+        p = self.page
+        p.goto(self.url)
+        with p.expect_request("**/Games/data/501.json", timeout=4000):
+            p.locator('a[href="#game/501/0"]').hover()
+
+    def test_key_moment_tooltip_and_territory_toggle(self):
+        p = self.page
+        p.goto(self.url + "#game/501/1")
+        toggle = p.locator("#games-territory")
+        expect(toggle).to_be_hidden()
+        p.locator('#games-curve .moment[data-ply="2"]').hover()
+        expect(p.locator("#games-tip")).to_be_visible()
+        expect(p.locator("#games-tip")).to_contain_text("第 2 手")
+        expect(p.locator("#games-tip")).to_contain_text("-10.0")
+        self.game["positions"][1]["ownership"] = [0.8] + [-0.9] * 24
+        p.reload()
+        expect(toggle).to_be_visible()
+        expect(p.locator("#games-board .territory")).to_have_count(0)
+        toggle.click()
+        expect(p.locator("#games-board .territory")).to_have_count(25)
+        toggle.click()
+        expect(p.locator("#games-board .territory")).to_have_count(0)
+        p.locator('#games-curve .moment[data-ply="2"]').hover()
+        expect(p.locator("#games-tip")).to_be_visible()
+        # Jumping from the marker hides the tip instead of leaving it floating.
+        p.locator('#games-curve .moment[data-ply="2"]').click()
+        expect(p.locator("#games-tip")).to_be_hidden()
+
+    def test_grade_badge_jumps_to_the_same_side(self):
+        self.game["positions"] = [dict(blackWinrate=.50, blackScoreLead=0, candidates=[]),
+                                  dict(blackWinrate=.45, blackScoreLead=0, candidates=[]),
+                                  dict(blackWinrate=.50, blackScoreLead=0, candidates=[]),
+                                  None, None, None]
+        p = self.page
+        p.goto(self.url + "#game/501/3")
+        black = p.locator(".g-ov--B .g-badge--bad")
+        white = p.locator(".g-ov--W .g-badge--bad")
+        expect(black).to_have_count(1)
+        expect(white).to_have_count(1)
+        white.click()
+        expect(p.get_by_role("slider", name="手数", exact=True)).to_have_value("2")
+        black.click()
+        expect(p.get_by_role("slider", name="手数", exact=True)).to_have_value("1")
+
+    def test_invalid_review_is_refetched_on_retry(self):
+        self.game["schemaVersion"] = 1
+        p = self.page
+        p.goto(self.url + "#game/501/0")
+        expect(p.get_by_role("alert")).to_contain_text("棋谱数据")
+        self.game["schemaVersion"] = 2
+        p.get_by_role("button", name="重试").click()
+        expect(p.locator("#games-board svg.g-board")).to_have_count(1)
 
     def test_analysis_sync_gaps_mover_and_chart(self):
         p = self.page
@@ -202,7 +329,7 @@ class GamesBrowser(unittest.TestCase):
     def test_full_size_setup_no_moves_and_valid_zero_rate(self):
         self.index["games"][0]["size"] = 19
         setup = ["." * 8 + "B" + "." * 10, *(["." * 19] * 18)]
-        self.game = dict(schemaVersion=1, size=19, initialBoard=setup, moves=[],
+        self.game = dict(schemaVersion=2, size=19, initialBoard=setup, moves=[],
                          positions=[dict(blackWinrate=0, blackScoreLead=-3.5, candidates=[])])
         p = self.page
         p.goto(self.url + "#game/501/999")
@@ -226,7 +353,7 @@ class GamesBrowser(unittest.TestCase):
         p.goto(self.url + "#game/501/2")
         p.reload()
         expect(p.get_by_role("slider", name="手数", exact=True)).to_have_value("2")
-        self.game["moves"][0]["board"] = []
+        self.game["initialBoard"] = []
         p.reload()
         expect(p.get_by_role("alert")).to_contain_text("棋谱数据")
         p.get_by_role("link", name="返回棋谱目录").click()

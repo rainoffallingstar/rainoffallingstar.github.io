@@ -248,11 +248,12 @@ class PipelineTests(unittest.TestCase):
             other = {'id': 9, 'review': '9.json', 'sgf': '9.sgf', 'status': 'ready', 'latestEdit': 1}
             index.write_text(json.dumps({'schemaVersion': 1, 'games': [item, other]}))
             review = b'{"schemaVersion":1,"moves":[],"positions":[{}]}\n'
+            stored = b'{"schemaVersion":2,"moves":[],"positions":[{}]}\n'
             with self.assertRaises(ValueError):
                 pipeline.publish(index, item, 'bad', review)
             self.assertFalse((data / '8.json').exists())
             pipeline.publish(index, item, worker.file_sha256(sgf), review)
-            self.assertEqual((data / '8.json').read_bytes(), review)
+            self.assertEqual((data / '8.json').read_bytes(), stored)
             items = json.loads(index.read_bytes())['games']
             self.assertEqual(items, [{**item, 'status': 'ready'}, other])
 
@@ -264,7 +265,7 @@ class PipelineTests(unittest.TestCase):
             sgf.write_bytes(b'(;GM[1])')
             item['sgfSha256'] = worker.file_sha256(sgf)
             index.write_bytes(pipeline.json_bytes({'schemaVersion': 1, 'games': [item]}))
-            replay = {'schemaVersion': 1, 'size': 19, 'moves': [], 'positions': None}
+            replay = {'schemaVersion': 2, 'size': 19, 'moves': [], 'positions': None}
             destination.write_bytes(pipeline.json_bytes(replay))
             with self.assertRaises(ValueError):
                 pipeline.publish(index, item, item['sgfSha256'],
@@ -274,7 +275,7 @@ class PipelineTests(unittest.TestCase):
                 pipeline.publish(index, item, item['sgfSha256'], pipeline.json_bytes(replay),)
             complete = pipeline.json_bytes({**replay, 'positions': [{}], 'provenance': {}})
             pipeline.publish(index, item, item['sgfSha256'], complete)
-            self.assertEqual(destination.read_bytes(), complete)
+            self.assertEqual(json.loads(destination.read_bytes()), json.loads(complete))
             self.assertEqual(json.loads(index.read_bytes())['games'][0]['status'], 'ready')
 
     def test_cleanup_retries_only_the_known_endpoint(self):

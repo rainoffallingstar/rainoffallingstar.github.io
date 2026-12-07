@@ -21,6 +21,7 @@ uv.lock
 
 # local tooling
 biome.json
+.agentboard/
 
 # build outputs
 _site/

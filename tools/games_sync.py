@@ -16,6 +16,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, urlopen
 
+from games_data import compact_bytes as compact_replay
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'content/Games/data'
 PLAYER = 519303
@@ -119,8 +121,9 @@ def sync(folder, binary, backfill, *, rows=None, get=fetch):
             sgf.write_bytes(raw)
             subprocess.run([str(binary), '-input', str(sgf), '-review-json', str(review)], check=True)
             replay = json.loads(review.read_bytes())
-            if replay.get('schemaVersion') != 1 or replay['size'] != g['width'] or replay['size'] != g['height'] or replay.get('positions') is not None:
+            if replay.get('schemaVersion') not in (1, 2) or replay['size'] != g['width'] or replay['size'] != g['height'] or replay.get('positions') is not None:
                 raise ValueError(f'{gid}: unexpected replay format')
+            review.write_bytes(compact_replay(replay))
             manifest['games'].append({'id': gid, 'black': g['players']['black']['username'], 'white': g['players']['white']['username'], 'blackId': g['players']['black']['id'], 'whiteId': g['players']['white']['id'], 'ended': g['ended'], 'result': result_label(g), 'size': replay['size'], 'moveCount': len(replay['moves']), 'review': review.name, 'sgf': sgf.name, 'playerColor': sides[0], 'rengo': bool(g.get('rengo')), 'sgfSha256': hashlib.sha256(raw).hexdigest(), 'status': 'pending'})
             print(f'{gid}: {len(replay["moves"])} moves', flush=True)
         manifest['games'].sort(key=lambda g: (g['ended'], g['id']), reverse=True)

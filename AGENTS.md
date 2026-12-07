@@ -51,6 +51,7 @@ The working branch is `githubversion`; pushes to it deploy the site.
 │   ├── font-charset.txt     # Generated character set
 │   ├── sync_notion.py       # Import publishable posts from Notion
 │   ├── games_sync.py        # Import OGS games → content/Games/data
+│   ├── games_data.py        # Compact replay JSON to schema v2 before publish
 │   ├── games_colab.py       # Colab/KataGo batch controller + publish
 │   └── games_gpu_worker.py  # Worker embedded in the Colab kernel script
 ├── docs/
@@ -59,6 +60,7 @@ The working branch is `githubversion`; pushes to it deploy the site.
 │   └── pages-certificate-proxy.yml.disabled  # Parked automation (see below)
 ├── tests/
 │   ├── test_games_sync.py   # OGS import unit tests
+│   ├── test_games_data.py   # Replay compaction contract
 │   ├── test_sync_notion.py  # Notion sync routing/index unit tests
 │   └── games_browser.py     # Playwright dashboard/reviewer tests
 ├── build.py                 # Primary build pipeline
@@ -118,7 +120,8 @@ date, and locate the post in the prev/next index.
 Incremental rebuilds use file mtimes plus `#import`/`#include` dependencies.
 Each page also depends on `config.typ`, the shell assets listed in
 `SHELL_ASSETS` (`tufted.css`, `theme.css`, `fonts.css`, `custom.css`,
-`site.css`, `site.js`) and everything under `content/_*/`.
+`site.css`, `site.js`, `games.css`, `games.js`) and everything under
+`content/_*/`.
 
 After compiling HTML, `build.py` appends `?v=<content hash>` to local CSS/JS
 links so a re-deployed shell is not served from GitHub Pages' CSS cache.
@@ -287,11 +290,38 @@ Data contract in `content/Games/data/`:
   `id`, names, `result`, `size`, `ended`, `review` (`<id>.json`), `sgf`
   (`<id>.sgf`), `status` (`ready` | `pending`), plus `sgfSha256`, `moveCount`,
   `playerColor`, `rengo`.
-- `<id>.sgf` — raw SGF. `<id>.json` — replay; `positions` is `N+1` entries,
-  `blackWinrate` in `0..1`, `blackScoreLead`, `candidates`. A pending game's
-  replay has `positions: null` and is replaced on publish.
+- `<id>.sgf` — raw SGF. `<id>.json` — replay, `schemaVersion: 2`. It keeps
+  `initialBoard` and `moves[].point`; the client replays captures to draw every
+  position, so there is no per-move board snapshot. `positions` is `N+1`
+  entries with `blackWinrate` in `0..1`, `blackScoreLead`, and up to
+  `MAX_CANDIDATES` (5) candidates with `pv` capped at `MAX_PV` (12). A pending
+  game's replay has `positions: null` and is replaced on publish. Optional
+  `ownership` (per-intersection `−1..1`, row-major) enables the 目数分布 view.
 - A `ready` replay also carries `provenance` (SGF/query/analysis/exporter
   digests, exact config and digest, runs, and the attempt for each turn).
+
+`tools/games_data.py` owns the v2 shape: `compact_review` drops snapshots and
+trims search trees, `compact_bytes` serialises compactly. Publishing always
+passes the review through it, and it migrated the existing 20 replays in place
+(24.5 MB → 2.4 MB). Re-run it after editing replays by hand:
+
+```bash
+python3 tools/games_data.py                     # migrate content/Games/data/*.json
+python3 tools/games_data.py path/to/<id>.json   # one file
+```
+
+`schemaVersion: 1` replays with `moves[].board` are still accepted by
+`compact_review` (it upgrades them); the browser only accepts v2.
+
+The reviewer renders a per-game summary (吻合度, average loss, grade badges that
+jump to the next matching move), a win-rate / score-lead chart with key-moment
+markers and phase dividers, hover-to-preview candidate variations, and a move
+table with the recommended best move and a loss sparkbar. Hovering a candidate
+circle on the board previews its line the same way the candidate list does; a
+click locks or releases it. The score-lead axis is clipped to the 5–95%
+quantile so endgame outliers (a dead group scored at 150+ points) do not
+flatten the curve; the chart note says when clipping is active. It fetches the
+review in parallel with the index and prefetches reviews on list hover.
 
 Import games from OGS (`select_games`, `result_label`, Rengo team membership):
 
@@ -332,6 +362,14 @@ inside the kernel; a GPU-busy but kernel-idle runtime is reclaimed.
 Publishing is two atomic writes: stage the review, then flip the index entry to
 `ready`. A pending replay is only replaced when its replay fields match the
 finished review. Run it after other edits to the Games index.
+
+Test commands:
+
+```bash
+python3 -m unittest discover -s tests -p 'test_*.py'   # sync + compaction units
+python3 tools/games_gpu_test.py                        # controller/publish units
+python3 tests/games_browser.py                         # Playwright (desktop + 360px)
+```
 
 ## Deploying
 
