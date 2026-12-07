@@ -339,6 +339,17 @@ the left table and candidate list scroll. Below 1100px the same markup stacks
 into one column with the table capped at `22rem`, and the header wraps on
 phones.
 
+The board is inline SVG drawn by `boardImage()`. One `CELL = 24` pitch and
+`MARGIN = 1.25 * CELL` drive every coordinate (`boardPixel()`); the viewBox is
+square, `preserveAspectRatio="xMidYMid meet"` and `aspect-ratio: 1 / 1` keep it
+square inside any container. Coordinates sit in the wood margin on all four
+sides, stones are `0.475 * CELL` with a drop shadow, stars `0.105 * CELL`.
+While a variation is previewed the SVG carries `is-previewing`, which fades out
+the candidate bubbles and hides the ghost stone; the candidate hit test falls
+back to board coordinates so the same bubble can still be locked. The last
+move shows an outlined triangle, or a warm halo around its number when stone
+numbering is on.
+
 Import games from OGS (`select_games`, `result_label`, Rengo team membership):
 
 ```bash

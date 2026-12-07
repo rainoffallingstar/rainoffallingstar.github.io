@@ -184,12 +184,12 @@ html[data-theme="dark"] #games-app {
 
 #games-app .g-section-head > span, #games-app .g-small { font: .8rem/1.6 var(--g-mono); }
 #games-board { width: 100%; scroll-margin-block: 1rem; outline: none; }
-#games-app .g-board { display: block; width: 100%; height: auto; max-height: none; border: 1px solid var(--g-grid); background: var(--g-board); }
+#games-app .g-board { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; max-height: none; border: 1px solid var(--g-grid); background: var(--g-board); }
 #games-app .g-board text { text-anchor: middle; dominant-baseline: central; font-family: system-ui, sans-serif; letter-spacing: 0; }
-#games-app .coord { font-size: 9px; fill: var(--g-coordinate); }
-#games-app .g-full-board .coord { font-size: 11px; }
+#games-app .coord { font-size: 9.6px; font-feature-settings: "tnum" 1; fill: var(--g-coordinate); text-anchor: middle; dominant-baseline: central; }
+#games-app .g-full-board .coord { font-size: 9.6px; }
 #games-app .grid { fill: none; stroke: var(--g-grid); stroke-width: .8; }
-#games-app .star { fill: var(--g-coordinate); }
+#games-app .star { fill: #2b241d; }
 #games-app .g-board .territory { pointer-events: none; }
 #games-app .g-board .territory.B { fill: #1f1d1a; }
 #games-app .g-board .territory.W { fill: #fffdf6; stroke: rgba(60, 52, 40, .3); stroke-width: .6; }
@@ -197,25 +197,32 @@ html[data-theme="dark"] #games-app {
 /* Solid fill first: a paint server that fails to resolve (Safari after a hash
    rewrite) would otherwise leave stones hollow. */
 #games-app .stone.B { fill: #242323; fill: url(#g-stone-black); stroke: #141414; }
-#games-app .stone.W { fill: #f9f8ef; fill: url(#g-stone-white); stroke: #8d8779; }
-#games-app .last { fill: none; stroke-width: 1.8; }
+#games-app .stone.W { fill: #F9F8F4; fill: url(#g-stone-white); stroke: rgba(60, 50, 40, .35); stroke-width: .8; }
+#games-app .last { fill: none; stroke-width: 1.4; stroke-linejoin: round; pointer-events: none; }
 #games-app .last.B { stroke: #fff; }
 #games-app .last.W { stroke: #222; }
+#games-app .last-halo { fill: none; stroke: var(--g-warn); stroke-width: 2; opacity: .85; pointer-events: none; }
 #games-app .ghost { pointer-events: none; opacity: .42; stroke-dasharray: 2 2; stroke-width: 1.4; }
 #games-app .ghost.B { fill: #1b1a19; stroke: #f2ece0; }
 #games-app .ghost.W { fill: #fffdf6; stroke: #3a352c; }
 #games-app .pv-layer { pointer-events: none; }
-#games-app .pv-stone { opacity: .62; stroke-width: 1; }
+#games-app .pv-stone { opacity: .78; stroke-width: 1; }
 #games-app .pv-stone.B { fill: #1b1a19; stroke: #f2ece0; }
 #games-app .pv-stone.W { fill: #fffdf6; stroke: #3a352c; }
-#games-app .pv-num { fill: #fff; font-size: 10px; font-weight: 600; paint-order: stroke; stroke: rgba(0, 0, 0, .45); stroke-width: 2.4px; }
+#games-app .pv-start { fill: none; stroke: var(--g-chart); stroke-width: 1.4; stroke-dasharray: 2.5 2; }
+#games-app .pv-num { fill: #fff; font-size: 8.5px; font-weight: 600; paint-order: stroke; stroke: rgba(0, 0, 0, .45); stroke-width: 2.2px; }
+#games-app .g-full-board .pv-num { font-size: 9.5px; }
 #games-app .pv-stone.W + .pv-num { fill: #2a2620; stroke: rgba(255, 255, 255, .6); }
 #games-app .pv-captured { opacity: .18; }
 #games-app .candidate circle { stroke: #f1e7cf; stroke-width: 1; }
-#games-app .candidate text { fill: white; font-size: 12px; font-weight: 600; }
+#games-app .candidate text { fill: white; font-size: 10px; font-weight: 600; }
 #games-app .candidate.rank-1 circle { fill: var(--g-rank-1); }
 #games-app .candidate.rank-2 circle { fill: var(--g-rank-2); }
 #games-app .candidate.rank-3 circle { fill: var(--g-rank-3); }
+/* 预览变化时隐去候选气泡；用透明度而非 display，且保留命中区域。
+   否则悬停目标会在预览开始时从光标下消失，导致悬停抖动或无法锁定。 */
+#games-app .g-board.is-previewing .candidate { opacity: 0; }
+#games-app .g-board.is-previewing .ghost { display: none; }
 #games-app .move-num { font-size: 9.5px; font-weight: 600; fill: #f4eee0; paint-order: stroke; stroke: rgba(0, 0, 0, .5); stroke-width: 2px; pointer-events: none; }
 #games-app .g-full-board .move-num { font-size: 11px; }
 #games-app .move-num.on-b { fill: #f4eee0; stroke: rgba(0, 0, 0, .5); }
@@ -489,7 +496,7 @@ html[data-theme="dark"] #games-app {
     #games-app .g-entry .g-open { display: none; }
     #games-app .g-overview { grid-template-columns: minmax(0, 1fr); }
     #games-app .g-review-head { margin-bottom: 0; }
-    #games-app .g-full-board .coord { font-size: 14px; }
+    #games-app .g-full-board .coord { font-size: 10.5px; }
     #games-moves { font-size: .8rem; }
     #games-moves :is(td, th) { padding-inline: .22rem; }
     #games-moves .g-spark { width: 1.6rem; }
