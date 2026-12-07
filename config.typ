@@ -48,7 +48,7 @@
   "/": { site-logo; site-wordmark },
   "/Timeline/": "时间线",
   "/Games/": "棋谱",
-  "/Writings/": "文稿",
+  "/Writings/": "格物",
   "/Links/": "友链",
   "/About/": "关于",
 )

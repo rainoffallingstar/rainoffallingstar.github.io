@@ -1,4 +1,4 @@
-// 「文稿」栏目索引（/Writings/ 列表页与文末翻页共用）。
+// 「格物」栏目索引（/Writings/ 列表页与文末翻页共用）。
 //
 // 由 tools/sync_notion.py 维护：Notion 里类型为 Protocols / Manuscripts、
 // 状态为「可发布 / 重新发布」的稿子会写进这里。手改会在下次同步时被覆盖。

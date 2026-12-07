@@ -189,16 +189,16 @@ example `content/About/index.typ`. Import the shared template with a relative
 path; several pages re-export it through `content/index.typ`. PDF-only pages
 are any `.typ` whose filename contains `PDF`.
 
-### Writings (protocols and manuscripts)
+### Writings (格物: protocols and manuscripts)
 
-`/Writings/` is the 文稿 tab: laboratory protocols and manuscripts synced from
+`/Writings/` is the 格物 tab: laboratory protocols and manuscripts synced from
 Notion. It mirrors the Blog layout — each entry is
 `content/Writings/YYYY-MM-DD-slug/index.typ` with a relative-imported template —
 and the listing page `content/Writings/index.typ` renders the shared `archive`
 component over `content/_data/writings.typ` (same entry shape as `posts.typ`).
 Writings have no prev/next pager and are not in the home page or feed; the
 template skips the pager automatically for any page absent from `posts.typ`.
-The section name is 文稿; the source types are `Protocols` and `Manuscripts`.
+The section name is 格物; the source types are `Protocols` and `Manuscripts`.
 
 ### RSS and sitemap
 
@@ -246,7 +246,7 @@ Drafts live in the Notion database **Blog, Manuscript, & Protocols**.
 | `类型` | Section | Directory | Index |
 | --- | --- | --- | --- |
 | `Blogs` | 随笔 | `content/Blog/` | `content/_data/posts.typ` |
-| `Protocols`, `Manuscripts` | 文稿 | `content/Writings/` | `content/_data/writings.typ` |
+| `Protocols`, `Manuscripts` | 格物 | `content/Writings/` | `content/_data/writings.typ` |
 | `Reports` | — | not synced | — |
 
 ```bash
