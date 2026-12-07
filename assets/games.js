@@ -7,6 +7,9 @@
     const dataDir = "/Games/data/";
     const letters = "ABCDEFGHJKLMNOPQRSTUVWXYZ";
     const ns = "http://www.w3.org/2000/svg";
+    const CELL = 24;
+    const MARGIN = CELL * 1.25;
+    const boardPixel = v => MARGIN + v * CELL;
     const EMPTY = 0, BLACK = 1, WHITE = 2;
     const colorName = { B: "黑", W: "白" };
     const pct = v => `${(v * 100).toFixed(1)}%`;
@@ -32,7 +35,7 @@
         { key: "brilliant", label: "妙手" },
     ];
     const GRADE_HELP = "用落子后减落子前的黑方胜率，白手取相反数。下降至少 10 个百分点为严重失误，至少 5 但不足 10 为失误，至少 2 但不足 5 为缓手；上升至少 2 为妙手，其余为平稳。分级先于显示舍入。";
-    const KEY_HELP = "小圈标出上一手；数字对应候选点，悬停候选可预览变化。用 ← → 逐手回放，用 Page Up / Down 跳转十手，Home / End 跳到首尾。";
+    const KEY_HELP = "末手用三角（开启手数时为光圈）标出；数字对应候选点，悬停候选可预览变化。用 ← → 逐手回放，用 Page Up / Down 跳转十手，Home / End 跳到首尾。";
     let index, request, resize, lastId;
     const rawReviews = new Map();
     let indexPromise;
@@ -375,21 +378,26 @@
 
     function boardImage(g, i, boards, showTerritory = false, showCandidates = true, numbers = null, numberMode = "last") {
         const n = g.size, state = boards[i], move = g.moves[i - 1];
-        const side = (n + 1) * 24, pixel = v => (v + 1) * 24, edge = pixel(n - 1);
-        const pic = svg("svg", { viewBox: `0 0 ${side} ${side}`, role: "img", class: n >= 13 ? "g-board g-full-board" : "g-board",
+        const side = (n - 1) * CELL + 2 * MARGIN, start = boardPixel(0), edge = boardPixel(n - 1);
+        const pic = svg("svg", { viewBox: `0 0 ${side} ${side}`, preserveAspectRatio: "xMidYMid meet",
+            role: "img", class: n >= 13 ? "g-board g-full-board" : "g-board",
             "aria-label": `棋盘，${n} 路，${move ? `第 ${i} 手 ${colorName[move.color]} ${moveName(move.gtp)}` : "初始局面"}` });
         pic.append(svg("defs", {},
             svg("radialGradient", { id: "g-stone-black", cx: "35%", cy: "30%", r: "78%" },
                 svg("stop", { offset: "0%", "stop-color": "#4c4a46" }),
                 svg("stop", { offset: "100%", "stop-color": "#131211" })),
             svg("radialGradient", { id: "g-stone-white", cx: "35%", cy: "30%", r: "82%" },
-                svg("stop", { offset: "0%", "stop-color": "#fffdf6" }),
-                svg("stop", { offset: "100%", "stop-color": "#ddd5c3" }))));
+                svg("stop", { offset: "0%", "stop-color": "#F9F8F4" }),
+                svg("stop", { offset: "100%", "stop-color": "#DCDAD3" })),
+            svg("filter", { id: "g-stone-shadow", filterUnits: "userSpaceOnUse", x: -CELL, y: -CELL,
+                width: side + 2 * CELL, height: side + 2 * CELL },
+                svg("feDropShadow", { dx: 0, dy: 1.5, stdDeviation: 1.8, "flood-color": "#1a140d", "flood-opacity": 0.24 }))));
         let grid = "";
+        const labelOffset = MARGIN / 2;
         for (let k = 0; k < n; ++k) {
-            const a = pixel(k);
-            grid += `M${a} 24V${edge}M24 ${a}H${edge}`;
-            for (const b of [10, side - 10]) {
+            const a = boardPixel(k);
+            grid += `M${a} ${start}V${edge}M${start} ${a}H${edge}`;
+            for (const b of [labelOffset, side - labelOffset]) {
                 pic.append(svg("text", { x: a, y: b, class: "coord" }, letters[k]),
                     svg("text", { x: b, y: a, class: "coord" }, String(n - k)));
             }
@@ -397,30 +405,49 @@
         pic.append(svg("path", { d: grid, class: "grid" }));
         const ownership = showTerritory && g.positions?.[i]?.ownership;
         if (ownership) {
+            const box = CELL * 0.5, half = box / 2;
             ownership.forEach((value, k) => {
                 if (Math.abs(value) < 0.15) return;
                 const x = k % n, y = Math.floor(k / n);
-                pic.append(svg("rect", { x: pixel(x) - 6, y: pixel(y) - 6, width: 12, height: 12, rx: 2,
+                pic.append(svg("rect", { x: boardPixel(x) - half, y: boardPixel(y) - half, width: box, height: box, rx: 2,
                     class: `territory ${value > 0 ? "B" : "W"}`, opacity: Math.min(0.55, Math.abs(value) * 0.6) }));
             });
         }
         if ([9, 13, 19].includes(n)) {
             const near = n === 9 ? 2 : 3, far = n - 1 - near, mid = (n - 1) / 2;
             for (const x of [near, mid, far]) for (const y of [near, mid, far]) {
-                if (n !== 9 || (x === mid) === (y === mid)) pic.append(svg("circle", { cx: pixel(x), cy: pixel(y), r: 2.3, class: "star" }));
+                if (n !== 9 || (x === mid) === (y === mid)) {
+                    pic.append(svg("circle", { cx: boardPixel(x), cy: boardPixel(y), r: CELL * 0.105, class: "star" }));
+                }
             }
         }
         const stones = { B: [], W: [] };
+        const stonesLayer = svg("g", { class: "stones", filter: "url(#g-stone-shadow)" });
         for (let y = 0; y < n; ++y) for (let x = 0; x < n; ++x) {
             const stone = state[y * n + x];
             if (!stone) continue;
             const color = stone === BLACK ? "B" : "W", coord = letters[x] + (n - y);
             stones[color].push(coord);
-            pic.append(svg("circle", { cx: pixel(x), cy: pixel(y), r: 10.65, class: `stone ${color}`, "data-stone": coord }));
+            stonesLayer.append(svg("circle", { cx: boardPixel(x), cy: boardPixel(y), r: CELL * 0.475,
+                class: `stone ${color}`, "data-stone": coord }));
         }
+        pic.append(stonesLayer);
         if (move?.point && state[move.point[1] * n + move.point[0]] === (move.color === "B" ? BLACK : WHITE)) {
             const [x, y] = move.point;
-            pic.append(svg("circle", { cx: pixel(x), cy: pixel(y), r: 4, class: `last ${move.color}`, "data-last": move.gtp }));
+            const cx = boardPixel(x), cy = boardPixel(y);
+            // 手数已标在最后一子上时只加一圈光环，避免数字与三角重叠成花。
+            const numbered = numberMode !== "none" && numbers?.[i]?.[y * n + x] === i;
+            if (numbered) {
+                pic.append(svg("circle", { cx, cy, r: CELL * 0.56, class: "last-halo", "data-last": move.gtp }));
+            } else {
+                const sideLen = CELL * 0.42, r = sideLen / Math.sqrt(3);
+                const pts = [
+                    `${cx},${(cy - r).toFixed(2)}`,
+                    `${(cx + sideLen / 2).toFixed(2)},${(cy + r / 2).toFixed(2)}`,
+                    `${(cx - sideLen / 2).toFixed(2)},${(cy + r / 2).toFixed(2)}`,
+                ].join(" ");
+                pic.append(svg("polygon", { points: pts, class: `last ${move.color}`, "data-last": move.gtp }));
+            }
         }
         const layer = numbers?.[i];
         if (layer && numberMode !== "none") {
@@ -429,7 +456,7 @@
                 const num = layer[y * n + x];
                 if (!num || num < from || num > i) continue;
                 const tone = state[y * n + x] === WHITE ? "on-w" : "on-b";
-                pic.append(svg("text", { x: pixel(x), y: pixel(y), class: `move-num ${tone}${num === i ? " current" : ""}` }, String(num)));
+                pic.append(svg("text", { x: boardPixel(x), y: boardPixel(y), class: `move-num ${tone}${num === i ? " current" : ""}` }, String(num)));
             }
         }
         if (showCandidates) {
@@ -437,10 +464,11 @@
                 const at = parseGTP(c.move, n);
                 if (!at) continue;
                 pic.append(svg("g", { class: `candidate rank-${j + 1}`, "data-candidate": c.move, "data-rank": String(j) },
-                    svg("circle", { cx: pixel(at.x), cy: pixel(at.y), r: 9 }), svg("text", { x: pixel(at.x), y: pixel(at.y) }, String(j + 1))));
+                    svg("circle", { cx: boardPixel(at.x), cy: boardPixel(at.y), r: CELL * 0.34 }),
+                    svg("text", { x: boardPixel(at.x), y: boardPixel(at.y) }, String(j + 1))));
             }
         }
-        pic.append(svg("circle", { r: 9.5, class: `ghost ${nextColor(g, i)}`, visibility: "hidden" }));
+        pic.append(svg("circle", { r: CELL * 0.42, class: `ghost ${nextColor(g, i)}`, visibility: "hidden" }));
         pic.append(svg("g", { class: "pv-layer" }));
         pic.append(svg("desc", {}, `黑子：${stones.B.join("、") || "无"}。白子：${stones.W.join("、") || "无"}。`));
         return pic;
@@ -868,6 +896,23 @@
             if (e.defaultPrevented || !e.target.closest("#games-title, #games-board, #games-controls")) return;
             stepKeys(e, i, n, go);
         }, { signal: request.signal });
+        function boardPoint(pic, e) {
+            const box = pic.getBoundingClientRect(), vb = pic.viewBox.baseVal;
+            if (!box.width || !box.height) return null;
+            const px = (e.clientX - box.left) * vb.width / box.width;
+            const py = (e.clientY - box.top) * vb.height / box.height;
+            const gx = Math.round((px - MARGIN) / CELL), gy = Math.round((py - MARGIN) / CELL);
+            return gx >= 0 && gy >= 0 && gx < g.size && gy < g.size ? { px, py, gx, gy } : null;
+        }
+        function candidateAt(pic, e) {
+            const hit = e.target.closest(".candidate");
+            if (hit) return g.positions?.[i]?.candidates[Number(hit.getAttribute("data-rank") || 0)] || null;
+            if (!showCandidates) return null;
+            const pt = boardPoint(pic, e);
+            if (!pt || Math.hypot(pt.px - boardPixel(pt.gx), pt.py - boardPixel(pt.gy)) > CELL * 0.4) return null;
+            const gtp = letters[pt.gx] + (g.size - pt.gy);
+            return (g.positions?.[i]?.candidates.slice(0, 3) || []).find(c => c.move === gtp) || null;
+        }
         // Variation preview: hover or lock a candidate, draw it on the board.
         function paint(pv) {
             const pic = board.querySelector("svg.g-board");
@@ -875,15 +920,19 @@
             if (!layer) return;
             layer.replaceChildren();
             pic.querySelectorAll(".pv-captured").forEach(node => node.classList.remove("pv-captured"));
-            if (!pv?.length) return;
+            const active = Boolean(pv?.length);
+            pic.classList.toggle("is-previewing", active);
+            if (!active) return;
+            pic.querySelector(".ghost")?.setAttribute("visibility", "hidden");
             const sim = simulate(boards[i], g.size, nextColor(g, i), pv);
             for (const stone of sim.captured) {
                 pic.querySelector(`[data-stone="${letters[stone.x]}${g.size - stone.y}"]`)?.classList.add("pv-captured");
             }
             sim.stones.forEach((stone, k) => {
-                layer.append(svg("circle", { cx: (stone.x + 1) * 24, cy: (stone.y + 1) * 24, r: 9.4,
-                    class: `pv-stone ${stone.color}` }));
-                if (k < 12) layer.append(svg("text", { x: (stone.x + 1) * 24, y: (stone.y + 1) * 24, class: "pv-num" }, String(k + 1)));
+                const cx = boardPixel(stone.x), cy = boardPixel(stone.y);
+                if (k === 0) layer.append(svg("circle", { cx, cy, r: CELL * 0.485, class: "pv-start" }));
+                layer.append(svg("circle", { cx, cy, r: CELL * 0.44, class: `pv-stone ${stone.color}` }));
+                if (k < 12) layer.append(svg("text", { x: cx, y: cy, class: "pv-num" }, String(k + 1)));
             });
         }
         const preview = {
@@ -899,41 +948,41 @@
         };
         board.addEventListener("click", e => {
             if (e.target.closest(".pv-stone")) return;
-            const candidate = e.target.closest(".candidate");
-            if (!candidate) {
+            const pic = board.querySelector("svg.g-board");
+            const choice = pic && candidateAt(pic, e);
+            if (!choice) {
                 locked = null;
                 preview.hoverPv = null;
                 paint(null);
                 return;
             }
-            const choice = g.positions?.[i]?.candidates[Number(candidate.getAttribute("data-rank") || 0)];
-            if (choice) preview.toggle(choice.pv);
+            preview.toggle(choice.pv);
         });
         board.addEventListener("pointermove", e => {
             if (e.pointerType === "touch") return;
             const pic = board.querySelector("svg.g-board");
             if (!pic) return;
-            // Hovering a candidate circle previews its line, same as the list.
+            // 预览时 .candidate 会被 CSS 隐藏，改按棋盘坐标命中同一推荐点以免悬停闪烁或无法锁定。
             if (!locked) {
-                const circle = e.target.closest(".candidate");
-                if (circle) {
-                    const choice = g.positions?.[i]?.candidates[Number(circle.getAttribute("data-rank") || 0)];
-                    const pv = choice?.pv || null;
-                    if (pv !== preview.hoverPv) preview.hover(pv);
-                } else if (preview.hoverPv) {
-                    preview.leave();
+                const choice = candidateAt(pic, e);
+                const pv = choice?.pv || null;
+                if (pv !== preview.hoverPv) {
+                    if (pv) preview.hover(pv);
+                    else preview.leave();
                 }
             }
-            const ghost = pic.querySelector(".ghost"), box = pic.getBoundingClientRect(), vb = pic.viewBox.baseVal;
-            if (!box.width || !box.height) { ghost.setAttribute("visibility", "hidden"); return; }
-            const px = (e.clientX - box.left) * vb.width / box.width, py = (e.clientY - box.top) * vb.height / box.height;
-            const gx = Math.round(px / 24 - 1), gy = Math.round(py / 24 - 1);
-            if (gx < 0 || gy < 0 || gx >= g.size || gy >= g.size || boards[i][gy * g.size + gx]) {
+            const ghost = pic.querySelector(".ghost");
+            if (locked || preview.hoverPv) {
+                ghost?.setAttribute("visibility", "hidden");
+                return;
+            }
+            const pt = boardPoint(pic, e);
+            if (!pt || boards[i][pt.gy * g.size + pt.gx]) {
                 ghost.setAttribute("visibility", "hidden");
                 return;
             }
-            ghost.setAttribute("cx", (gx + 1) * 24);
-            ghost.setAttribute("cy", (gy + 1) * 24);
+            ghost.setAttribute("cx", boardPixel(pt.gx));
+            ghost.setAttribute("cy", boardPixel(pt.gy));
             ghost.setAttribute("visibility", "visible");
         });
         board.addEventListener("pointerleave", () => {
