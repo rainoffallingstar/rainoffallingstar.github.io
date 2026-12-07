@@ -1410,6 +1410,22 @@ html.is-theme-transitioning::view-transition-new(root) {
     body:has(#games-app[data-view="review"]) > footer {
         display: none;
     }
+
+    body:has(#games-app:not([data-view="review"])) > header.site-header:not(:empty) {
+        width: min(1120px, 100%);
+    }
+
+    body:has(#games-app:not([data-view="review"])) > article {
+        width: 100%;
+    }
+
+    body:has(#games-app:not([data-view="review"])) > article > section {
+        width: min(1120px, 100%);
+    }
+
+    body:has(#games-app:not([data-view="review"])) > footer {
+        width: min(1120px, 100%);
+    }
 }
 
 @media (max-width: 760px) {
