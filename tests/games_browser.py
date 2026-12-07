@@ -14,9 +14,20 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def metadata(game_id: int, state: str) -> dict:
+def metadata(game_id, state: str) -> dict:
     return dict(id=game_id, black="黑方样本", white="白方样本", ended="2025-03-01T04:05:06Z",
                 result="B+R", size=5, review=f"{game_id}.json", sgf=f"{game_id}.sgf", status=state)
+
+
+FOX_ID = "1796564035030022782"
+
+
+def long_id_metadata() -> dict:
+    # Fox ids exceed Number.MAX_SAFE_INTEGER; the page must keep them as strings.
+    return dict(id=FOX_ID, black="fallinstar", white="友邻", ended="2026-12-06T12:04:08Z",
+                result="B+0", size=5, review=f"{FOX_ID}.json", sgf=f"{FOX_ID}.sgf", status="ready",
+                provider="fox")
+
 
 
 def sample() -> dict:
@@ -69,8 +80,10 @@ class GamesBrowser(unittest.TestCase):
         self.index = dict(schemaVersion=1, playerId=519303, games=[metadata(501, "ready"), metadata(502, "pending")])
         self.game = sample()
         self.http_error = False
+        self.fox = long_id_metadata()
         self.page.route("https://**", lambda r: r.abort())
         self.page.route("**/Games/data/*", self.intercept)
+        self.page.route(f"**/Games/data/{FOX_ID}.json", self.intercept)
 
     def tearDown(self):
         self.assertEqual(self.errors, [])
@@ -85,8 +98,25 @@ class GamesBrowser(unittest.TestCase):
             route.fulfill(json=self.game)
         elif name == "502.json":
             route.fulfill(json=dict(self.game, positions=None))
+        elif name == f"{FOX_ID}.json":
+            route.fulfill(json=self.game)
         else:
             route.abort()
+
+    def test_string_game_id_from_fox(self):
+        self.index["games"].append(self.fox)
+        p = self.page
+        p.goto(self.url)
+        expect(p.locator(".g-sources")).to_contain_text("野狐围棋 1")
+        expect(p.locator(".g-sources")).to_contain_text("OGS 2")
+        link = p.locator(f'a[href="#game/{FOX_ID}/0"]')
+        expect(link).to_contain_text("fallinstar")
+        link.click()
+        expect(p.locator("#games-title")).to_contain_text("fallinstar")
+        expect(p.locator("#games-meta")).to_contain_text("野狐围棋")
+        p.reload()
+        expect(p.get_by_role("slider", name="手数", exact=True)).to_have_value("0")
+        expect(p.get_by_role("link", name="下载 SGF")).to_have_attribute("href", f"/Games/data/{FOX_ID}.sgf")
 
     def test_list_history_and_deep_link(self):
         p = self.page
@@ -236,6 +266,26 @@ class GamesBrowser(unittest.TestCase):
         # Jumping from the marker hides the tip instead of leaving it floating.
         p.locator('#games-curve .moment[data-ply="2"]').click()
         expect(p.locator("#games-tip")).to_be_hidden()
+
+    def test_move_number_toggle_cycles_three_states(self):
+        p = self.page
+        p.goto(self.url + "#game/501/3")
+        toggle = p.locator("#games-numbers")
+        label = p.locator("#games-numbers-label")
+        # Default: only the latest move keeps a number (moves 1 and 3 are on board).
+        expect(label).to_have_text("仅末手")
+        expect(p.locator("#games-board .move-num")).to_have_count(1)
+        toggle.click()
+        expect(label).to_have_text("全部")
+        expect(p.locator("#games-board .move-num")).to_have_count(2)
+        expect(p.locator("#games-board .move-num.current")).to_have_text("3")
+        toggle.click()
+        expect(label).to_have_text("无")
+        expect(toggle).to_have_attribute("aria-pressed", "false")
+        expect(p.locator("#games-board .move-num")).to_have_count(0)
+        toggle.click()
+        expect(label).to_have_text("仅末手")
+        expect(toggle).to_have_attribute("aria-pressed", "true")
 
     def test_grade_badge_jumps_to_the_same_side(self):
         self.game["positions"] = [dict(blackWinrate=.50, blackScoreLead=0, candidates=[]),

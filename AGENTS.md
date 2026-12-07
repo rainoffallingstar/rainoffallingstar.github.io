@@ -51,6 +51,7 @@ The working branch is `githubversion`; pushes to it deploy the site.
 │   ├── font-charset.txt     # Generated character set
 │   ├── sync_notion.py       # Import publishable posts from Notion
 │   ├── games_sync.py        # Import OGS games → content/Games/data
+│   ├── games_fox.py         # Import Fox (野狐) games → content/Games/data
 │   ├── games_data.py        # Compact replay JSON to schema v2 before publish
 │   ├── games_colab.py       # Colab/KataGo batch controller + publish
 │   └── games_gpu_worker.py  # Worker embedded in the Colab kernel script
@@ -60,6 +61,7 @@ The working branch is `githubversion`; pushes to it deploy the site.
 │   └── pages-certificate-proxy.yml.disabled  # Parked automation (see below)
 ├── tests/
 │   ├── test_games_sync.py   # OGS import unit tests
+│   ├── test_games_fox.py    # Fox import unit tests
 │   ├── test_games_data.py   # Replay compaction contract
 │   ├── test_sync_notion.py  # Notion sync routing/index unit tests
 │   └── games_browser.py     # Playwright dashboard/reviewer tests
@@ -288,8 +290,11 @@ Data contract in `content/Games/data/`:
 
 - `index.json` — `schemaVersion: 1`, `playerId`, and `games[]`. Each game has
   `id`, names, `result`, `size`, `ended`, `review` (`<id>.json`), `sgf`
-  (`<id>.sgf`), `status` (`ready` | `pending`), plus `sgfSha256`, `moveCount`,
-  `playerColor`, `rengo`.
+  (`<id>.sgf`), `status` (`ready` | `pending`), `provider` (`ogs` | `fox`),
+  plus `sgfSha256`, `moveCount`, `playerColor`, `rengo`. `id` is an integer for
+  OGS and a 19-digit string for Fox (`chessid` exceeds `Number.MAX_SAFE_INTEGER`,
+  so it stays a string end to end). `ended` is UTC for both sources; `playerId`
+  stays the OGS account id even after Fox games join the same list.
 - `<id>.sgf` — raw SGF. `<id>.json` — replay, `schemaVersion: 2`. It keeps
   `initialBoard` and `moves[].point`; the client replays captures to draw every
   position, so there is no per-move board snapshot. `positions` is `N+1`
@@ -320,8 +325,19 @@ table with the recommended best move and a loss sparkbar. Hovering a candidate
 circle on the board previews its line the same way the candidate list does; a
 click locks or releases it. The score-lead axis is clipped to the 5–95%
 quantile so endgame outliers (a dead group scored at 150+ points) do not
-flatten the curve; the chart note says when clipping is active. It fetches the
-review in parallel with the index and prefetches reviews on list hover.
+flatten the curve; the chart note says when clipping is active. A board toggle
+cycles stone numbering between 仅末手, 全部 and 无; another shows or hides the
+AI candidate markers. It fetches the review in parallel with the index and
+prefetches reviews on list hover.
+
+On screens 1100px and wider the review is a three-column one-screen workbench
+(`#games-app[data-view="review"]`): overview and the scrollable move table on
+the left, a square board with its control dock in the center, chart and
+candidates on the right. `body:has(#games-app[data-view="review"])` pins
+`100vh`, widens the shell to `min(1520px, 100%)`, and hides the footer, so only
+the left table and candidate list scroll. Below 1100px the same markup stacks
+into one column with the table capped at `22rem`, and the header wraps on
+phones.
 
 Import games from OGS (`select_games`, `result_label`, Rengo team membership):
 
@@ -330,6 +346,21 @@ python3 tools/games_sync.py                 # first run caps at 20; later runs a
 python3 tools/games_sync.py --backfill 100  # also pull older finished games
 ```
 
+Import a Fox (野狐围棋) player through the submodule's `fox-user:` batch download
+(`--download-manifest` carries per-game metadata; no separate scraper):
+
+```bash
+python3 tools/games_fox.py                          # fallinstar, ≥1段, latest 20
+python3 tools/games_fox.py --min-rank 2 --limit 20  # ≥2段
+```
+
+`tools/games_fox.py` reads the manifest, keeps games at or above `--min-rank`
+(Fox encodes rank as `dan - 17`, so `18` = 1段, `19` = 2段), converts Fox's
+UTC+8 local times to UTC, writes a pending schema-v2 replay per game, and
+merges into `index.json` (`provider: fox`). It leaves `playerId` alone so a
+later OGS sync still passes its account check. Fetch and import run before
+`games_colab.py`.
+
 Analyze and publish through Colab + KataGo:
 
 ```bash
@@ -337,6 +368,11 @@ python3 tools/games_colab.py --list-tiers
 python3 tools/games_colab.py --tier T4      # selects preset; explicit flags override
 python3 tools/games_colab.py --prepare      # validate queries, no GPU
 ```
+
+Every query is generated with `includeOwnership: true`, so each review position
+carries an `ownership` array and the 目数分布 toggle works. Queries also require
+`reportAnalysisWinratesAs: BLACK` and coverage of every turn; `prepare_query`
+rejects a response missing either.
 
 `tools/games_colab.py` is the controller; `tools/games_gpu_worker.py` is
 embedded into the one-shot Colab script. GPU tiers and their parallelism
@@ -366,7 +402,7 @@ finished review. Run it after other edits to the Games index.
 Test commands:
 
 ```bash
-python3 -m unittest discover -s tests -p 'test_*.py'   # sync + compaction units
+python3 -m unittest discover -s tests -p 'test_*.py'   # sync, Fox import, compaction units
 python3 tools/games_gpu_test.py                        # controller/publish units
 python3 tests/games_browser.py                         # Playwright (desktop + 360px)
 ```
