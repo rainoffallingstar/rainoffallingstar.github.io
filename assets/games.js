@@ -24,6 +24,15 @@
         { key: "mistake", label: "失误" },
         { key: "blunder", label: "严重失误" },
     ];
+    const FILTER_OPTIONS = [
+        { key: null, label: "全部" },
+        { key: "mistake", label: "失误" },
+        { key: "blunder", label: "严重失误" },
+        { key: "inaccuracy", label: "缓手" },
+        { key: "brilliant", label: "妙手" },
+    ];
+    const GRADE_HELP = "用落子后减落子前的黑方胜率，白手取相反数。下降至少 10 个百分点为严重失误，至少 5 但不足 10 为失误，至少 2 但不足 5 为缓手；上升至少 2 为妙手，其余为平稳。分级先于显示舍入。";
+    const KEY_HELP = "小圈标出上一手；数字对应候选点，悬停候选可预览变化。用 ← → 逐手回放，用 Page Up / Down 跳转十手，Home / End 跳到首尾。";
     let index, request, resize, lastId;
     const rawReviews = new Map();
     let indexPromise;
@@ -43,9 +52,11 @@
         if (!ok) throw new Error("数据格式不正确");
     }
     function validIndex(i) {
-        check(i?.schemaVersion === 1 && Number.isSafeInteger(i.playerId) && Array.isArray(i.games));
+        // Fox game IDs exceed Number.MAX_SAFE_INTEGER, so IDs are strings.
+        const id = v => typeof v === "string" ? /^[1-9]\d*$/.test(v) : Number.isSafeInteger(v) && v > 0;
+        check(i?.schemaVersion === 1 && Array.isArray(i.games));
         for (const g of i.games) {
-            check(Number.isSafeInteger(g.id) && g.id > 0 && typeof g.black === "string" && typeof g.white === "string"
+            check(id(g.id) && typeof g.black === "string" && typeof g.white === "string"
                 && typeof g.result === "string" && Number.isFinite(Date.parse(g.ended)) && Number.isInteger(g.size)
                 && ["ready", "pending"].includes(g.status) && g.review === `${g.id}.json` && g.sgf === `${g.id}.sgf`);
         }
@@ -98,6 +109,7 @@
         rawReviews.delete(id);
     }
     function state(title, message, retry = false, isGame = false) {
+        root.removeAttribute("data-view");
         const box = el("div", { class: "g-state" });
         if (isGame) box.append(back());
         box.append(el("h1", {}, title), el("p", { role: retry || isGame ? "alert" : "status" }, message));
@@ -185,6 +197,23 @@
         });
         return boards;
     }
+
+    // Move number of the stone on each point, per position; 0 = none.
+    function replayNumbers(g) {
+        const n = g.size, layers = [new Uint16Array(n * n)];
+        let board = initialBoard(g), numbers = new Uint16Array(n * n);
+        g.moves.forEach((m, k) => {
+            const at = m.point && play(board, n, m.point[0], m.point[1], m.color === "B" ? BLACK : WHITE);
+            if (at) {
+                board = at.board;
+                numbers = Uint16Array.from(numbers);
+                for (const c of at.captured) numbers[c.y * n + c.x] = 0;
+                numbers[m.point[1] * n + m.point[0]] = k + 1;
+            }
+            layers.push(numbers);
+        });
+        return layers;
+    }
     function nextColor(g, i) {
         if (g.moves[i]) return g.moves[i].color;
         if (i > 0) return { B: "W", W: "B" }[g.moves[i - 1].color];
@@ -262,13 +291,20 @@
     // ---- List --------------------------------------------------------------
 
     function renderList() {
+        root.removeAttribute("data-view");
         document.title = "棋谱";
         const body = fragment();
-        const games = [...index.games].sort((a, b) => Date.parse(b.ended) - Date.parse(a.ended) || b.id - a.id);
+        const games = [...index.games].sort((a, b) => Date.parse(b.ended) - Date.parse(a.ended)
+            || (String(a.id) < String(b.id) ? 1 : -1));
+        const source = g => g.provider === "fox" ? "野狐围棋" : "OGS";
+        const counts = new Map();
+        games.forEach(g => counts.set(source(g), (counts.get(source(g)) || 0) + 1));
+        const meta = [...counts].map(([name, n]) => el("span", {}, `${name} ${n}`));
+        if (counts.has("OGS") && index.playerId != null) meta.push(el("span", {}, `玩家 ${index.playerId}`));
         body.append(kicker("棋谱档案　/　GAME RECORDS"), el("h1", {}, "对局目录"),
             el("p", { class: "g-intro" }, "按终局日期收录。选择一局，沿手顺回看棋盘与胜率。"),
             el("div", { class: "g-list-meta" }, el("span", {}, `${games.length} 局`),
-                el("span", {}, `OGS · 玩家 ${index.playerId}`)));
+                el("span", { class: "g-sources" }, ...meta)));
         let year, list;
         for (const g of games) {
             const date = new Date(g.ended).toISOString().slice(0, 10);
@@ -301,7 +337,7 @@
         const body = el("tbody");
         const nodes = [];
         for (let i = 0; i <= g.moves.length; ++i) {
-            const move = g.moves[i - 1], analysis = g.positions?.[i], entry = stats.entries[i - 1];
+            const move = g.moves[i - 1], entry = stats.entries[i - 1];
             const row = el("tr", { "data-ply": i });
             const button = el("button", { type: "button", "aria-label": move
                 ? `第 ${i} 手 ${colorName[move.color]} ${moveName(move.gtp)}` : "查看初始局面" }, String(i));
@@ -316,13 +352,14 @@
             }
             const grade = entry?.grade
                 ? el("span", { class: `g-badge g-badge--${tone(entry.grade.key)}` }, entry.grade.label)
-                : move ? "待分析" : "—";
-            const best = !move ? "—" : entry?.best
-                ? entry.played === entry.best ? "一选" : entry.delta !== null && entry.delta <= -2 ? `推荐 ${moveName(entry.best)}` : "—"
-                : "—";
+                : move ? el("span", { class: "g-small" }, "待分析") : "—";
+            const bestText = !move ? null : entry?.best
+                ? entry.played === entry.best ? "一选" : entry.delta !== null && entry.delta <= -2 ? `推荐 ${moveName(entry.best)}` : null
+                : null;
+            const gradeCell = el("td", { class: "g-grade-col" },
+                el("span", { class: "g-grade-wrap" }, grade, ...(bestText ? [el("span", { class: "g-best" }, bestText)] : [])));
             row.append(el("td", {}, button), el("td", {}, move ? `${colorName[move.color]} ${moveName(move.gtp)}` : "初始"),
-                el("td", {}, analysis ? pct(analysis.blackWinrate) : "待分析"),
-                change, el("td", {}, grade), el("td", { class: "g-best" }, best));
+                change, gradeCell);
             nodes.push(row);
             body.append(row);
         }
@@ -336,7 +373,7 @@
 
     // ---- Board -------------------------------------------------------------
 
-    function boardImage(g, i, boards, showTerritory = false) {
+    function boardImage(g, i, boards, showTerritory = false, showCandidates = true, numbers = null, numberMode = "last") {
         const n = g.size, state = boards[i], move = g.moves[i - 1];
         const side = (n + 1) * 24, pixel = v => (v + 1) * 24, edge = pixel(n - 1);
         const pic = svg("svg", { viewBox: `0 0 ${side} ${side}`, role: "img", class: n >= 13 ? "g-board g-full-board" : "g-board",
@@ -385,11 +422,23 @@
             const [x, y] = move.point;
             pic.append(svg("circle", { cx: pixel(x), cy: pixel(y), r: 4, class: `last ${move.color}`, "data-last": move.gtp }));
         }
-        for (const [j, c] of (g.positions?.[i]?.candidates.slice(0, 3) || []).entries()) {
-            const at = parseGTP(c.move, n);
-            if (!at) continue;
-            pic.append(svg("g", { class: `candidate rank-${j + 1}`, "data-candidate": c.move, "data-rank": String(j) },
-                svg("circle", { cx: pixel(at.x), cy: pixel(at.y), r: 9 }), svg("text", { x: pixel(at.x), y: pixel(at.y) }, String(j + 1))));
+        const layer = numbers?.[i];
+        if (layer && numberMode !== "none") {
+            const from = numberMode === "last" ? Math.max(1, i) : 1;
+            for (let y = 0; y < n; ++y) for (let x = 0; x < n; ++x) {
+                const num = layer[y * n + x];
+                if (!num || num < from || num > i) continue;
+                const tone = state[y * n + x] === WHITE ? "on-w" : "on-b";
+                pic.append(svg("text", { x: pixel(x), y: pixel(y), class: `move-num ${tone}${num === i ? " current" : ""}` }, String(num)));
+            }
+        }
+        if (showCandidates) {
+            for (const [j, c] of (g.positions?.[i]?.candidates.slice(0, 3) || []).entries()) {
+                const at = parseGTP(c.move, n);
+                if (!at) continue;
+                pic.append(svg("g", { class: `candidate rank-${j + 1}`, "data-candidate": c.move, "data-rank": String(j) },
+                    svg("circle", { cx: pixel(at.x), cy: pixel(at.y), r: 9 }), svg("text", { x: pixel(at.x), y: pixel(at.y) }, String(j + 1))));
+            }
         }
         pic.append(svg("circle", { r: 9.5, class: `ghost ${nextColor(g, i)}`, visibility: "hidden" }));
         pic.append(svg("g", { class: "pv-layer" }));
@@ -431,23 +480,27 @@
 
     // ---- Overview ----------------------------------------------------------
 
-    function overview(meta, g, stats, go, current) {
-        const side = (color, name, number) => {
+    function overview(meta, stats, onBadgeClick) {
+        const badgeButtons = [];
+        const side = (color, number) => {
             const data = stats[color], counts = data.counts;
             const shown = GRADES.filter(grade => counts[grade.key] > 0 || grade.key === "calm");
             const badges = el("div", { class: "g-badges" });
             for (const grade of shown) {
                 const count = counts[grade.key];
                 const button = el("button", { type: "button", class: `g-badge g-badge--${tone(grade.key)}`,
-                    "data-grade": grade.key, "aria-label": `${number}方${grade.label} ${count} 次${count ? "，跳到下一处" : ""}` },
+                    "data-grade": grade.key, "aria-pressed": "false",
+                    "aria-label": `${number}方${grade.label} ${count} 次${count ? "，筛选并跳到该方匹配手" : ""}` },
                     `${grade.label} ${count}`);
                 // A boolean attribute is on when present, so drop it for enabled badges.
                 if (!count) button.disabled = true;
-                if (count) button.addEventListener("click", () => {
-                    const list = stats.entries.filter(e => e.color === color && e.grade?.key === grade.key);
-                    const next = list.find(e => e.i > current()) || list[0];
-                    if (next) go(next.i);
-                });
+                if (count) {
+                    badgeButtons.push({ color, grade: grade.key, button });
+                    button.addEventListener("click", () => {
+                        const list = stats.entries.filter(e => e.color === color && e.grade?.key === grade.key);
+                        if (list.length) onBadgeClick(color, grade.key, list);
+                    });
+                }
                 badges.append(button);
             }
             const match = data.matched ? Math.round(data.top1 / data.matched * 1000) / 10 : null;
@@ -462,8 +515,11 @@
                         el("b", {}, String(data.graded)), el("span", {}, "已分析"))),
                 badges);
         };
-        return el("div", { class: "g-overview", "aria-label": "对局概览" },
-            side("B", meta.black, "黑"), side("W", meta.white, "白"));
+        return {
+            node: el("div", { class: "g-overview", "aria-label": "对局概览" },
+                side("B", "黑"), side("W", "白")),
+            badgeButtons,
+        };
     }
 
     // ---- Chart -------------------------------------------------------------
@@ -481,7 +537,7 @@
         const graph = svg("svg", { role: "slider", tabindex: 0, "aria-label": "黑方胜率曲线", "aria-valuemin": 0,
             "aria-valuemax": n, "aria-describedby": "games-chart-note" });
         holder.replaceChildren(graph);
-        const height = 158, left = 38, right = 12, top = 22, bottom = 124;
+        const height = 164, left = 38, right = 12, top = 22, bottom = 130;
         // Robust range: a handful of endgame outliers (a dead group scored at
         // 150 points) would otherwise flatten the whole curve. Clip the draw to
         // the axis instead of stretching it.
@@ -627,38 +683,87 @@
     // ---- Review ------------------------------------------------------------
 
     function renderReview(meta, g, start) {
+        root.setAttribute("data-view", "review");
+        if (window.scrollY > 0) window.scrollTo(0, 0);
         const n = g.moves.length, boards = replay(g), stats = summary(g);
+        const numberLayers = replayNumbers(g);
         const territoryAvailable = Boolean(g.positions?.some(p => p?.ownership));
-        let i = -1, updateCurve, locked = null, showTerritory = false;
+        let i = -1, updateCurve, locked = null, showTerritory = false, showCandidates = true;
+        let numberMode = "last";
+        let filterColor = null, filterGrade = null;
         // Fixed local markup only; game content arrives through text nodes.
         root.innerHTML = `
-            <div class="g-review-head"><div id="games-back"></div><div class="g-kicker">逐手复盘　/　GAME REVIEW</div>
-                <h1 id="games-title" tabindex="-1"></h1><div id="games-meta" class="g-meta"></div></div>
-            <div id="games-overview"></div>
-            <div class="g-spread"><div class="g-diagram"><div class="g-section-head"><h2>棋盘</h2>
-                <div class="g-head-tools"><span id="games-count"></span>
-                    <button type="button" id="games-territory" class="g-toggle" aria-pressed="false" hidden>目数分布</button></div></div>
-                <div id="games-board" role="group" tabindex="0" aria-label="棋盘回放，可用左右方向键选手数"></div>
-                <div id="games-current" role="status" aria-live="polite" aria-atomic="true"></div>
-                <input id="games-scrub" type="range" min="0" step="1" aria-label="手数">
-                <div id="games-controls" class="g-controls" role="group" aria-label="回放控制"></div>
-                <p class="g-note">小圈标出上一手；数字对应候选点，悬停候选可预览变化。用 ← → 逐手回放，用 Page Up / Down 跳转十手。</p></div>
-            <div class="g-margin"><div class="g-section-head"><h2 id="games-chart-title">黑方胜率</h2>
-                <div class="g-modes" id="games-modes" role="group" aria-label="形势指标">
-                    <button type="button" id="games-mode-winrate" aria-pressed="true">胜率</button>
-                    <button type="button" id="games-mode-score" aria-pressed="false">目差</button></div></div>
-                <div id="games-eval"></div><div class="g-chart"><div id="games-curve"></div><div id="games-tip" class="g-tip" hidden></div></div><p id="games-chart-note" class="g-note"></p>
-                <div class="g-section-head g-candidate-head"><h2>候选着法</h2><span>前三选点</span></div>
-                <div id="games-candidates"></div></div></div>
-            <div class="g-section-head g-table-head"><h2>逐手记录</h2><span>选行跳转</span></div>
-            <p class="g-note">胜率看黑方，变化看落子方。变化单位为百分点；待分析的手数不连线、不分级。</p>
-            <details class="g-grades"><summary>如何分级？</summary><p>用落子后减落子前的黑方胜率，白手取相反数。下降至少 10 个百分点为严重失误，至少 5 但不足 10 为失误，至少 2 但不足 5 为缓手；上升至少 2 为妙手，其余为平稳。分级先于显示舍入。</p></details>
-            <div class="g-scroll" role="region" tabindex="0" aria-label="逐手记录"><table id="games-moves" aria-label="逐手记录">
-                <thead><tr><th scope="col">手数</th><th scope="col">着法</th><th scope="col">黑胜率</th><th scope="col">变化</th><th scope="col">分级</th><th scope="col">AI 一选</th></tr></thead></table></div>`;
+            <div class="g-workbench">
+                <div class="g-review-head">
+                    <div id="games-back"></div>
+                    <h1 id="games-title" tabindex="-1"></h1>
+                    <div id="games-meta" class="g-meta"></div>
+                    <div class="g-kicker">逐手复盘　/　GAME REVIEW</div>
+                </div>
+                <aside class="g-col-left" aria-label="对局概览与逐手记录">
+                    <div id="games-overview"></div>
+                    <div class="g-section-head g-table-head">
+                        <div class="g-table-title">
+                            <h2>逐手记录</h2>
+                            <span class="g-help">
+                                <button type="button" class="g-help-btn" aria-label="如何分级？" aria-describedby="games-grade-help">?</button>
+                                <span id="games-grade-help" role="tooltip" class="g-help-tip"></span>
+                            </span>
+                        </div>
+                        <span>选行跳转</span>
+                    </div>
+                    <div id="games-filters" class="g-filters" role="group" aria-label="筛选着法"></div>
+                    <div class="g-scroll" role="region" tabindex="0" aria-label="逐手记录">
+                        <table id="games-moves" aria-label="逐手记录">
+                            <thead><tr><th scope="col">手数</th><th scope="col">着法</th><th scope="col">变化</th><th scope="col">分级</th></tr></thead>
+                        </table>
+                        <p id="games-filter-empty" class="g-note g-filter-empty" hidden>当前筛选下无匹配着法。</p>
+                    </div>
+                </aside>
+                <div class="g-diagram">
+                    <div id="games-board" role="group" tabindex="0" aria-label="棋盘回放，可用左右方向键选手数"></div>
+                    <div class="g-dock">
+                        <div class="g-dock-meta">
+                            <div id="games-current" role="status" aria-live="polite" aria-atomic="true"></div>
+                            <div class="g-dock-right">
+                                <span id="games-count"></span>
+                                <span class="g-help g-help--dock">
+                                    <button type="button" id="games-key-help" class="g-key-btn" aria-label="快捷键与图例说明" aria-describedby="games-key-tip">⌨</button>
+                                    <span id="games-key-tip" role="tooltip" class="g-help-tip g-key-tip"></span>
+                                </span>
+                            </div>
+                        </div>
+                        <input id="games-scrub" type="range" min="0" step="1" aria-label="手数">
+                        <div id="games-controls" class="g-controls" role="group" aria-label="回放控制"></div>
+                    </div>
+                </div>
+                <div class="g-margin">
+                    <div class="g-section-head">
+                        <h2 id="games-chart-title">黑方胜率</h2>
+                        <div class="g-modes" id="games-modes" role="group" aria-label="形势指标">
+                            <button type="button" id="games-mode-winrate" aria-pressed="true">胜率</button>
+                            <button type="button" id="games-mode-score" aria-pressed="false">目差</button>
+                        </div>
+                    </div>
+                    <div id="games-eval"></div>
+                    <div class="g-chart"><div id="games-curve"></div><div id="games-tip" class="g-tip" hidden></div></div>
+                    <p id="games-chart-note" class="g-note"></p>
+                    <div class="g-section-head g-candidate-head"><h2>候选着法</h2><span>前三选点</span></div>
+                    <div id="games-candidates"></div>
+                    <div class="g-board-toggles" role="group" aria-label="棋盘叠加显示">
+                        <button type="button" id="games-numbers" class="g-toggle" aria-pressed="true" title="切换手数标注：全部 → 仅末手 → 无">手数 · <b id="games-numbers-label">仅末手</b></button>
+                        <button type="button" id="games-territory" class="g-toggle" aria-pressed="false" hidden>领地预测</button>
+                        <button type="button" id="games-show-candidates" class="g-toggle" aria-pressed="true">AI 推荐标记</button>
+                    </div>
+                </div>
+            </div>`;
+        byId("grade-help").textContent = GRADE_HELP;
+        byId("key-tip").textContent = KEY_HELP;
         byId("back").append(back());
         byId("title").append(player("B", meta.black), el("span", { class: "g-vs" }, "对"), player("W", meta.white));
         byId("meta").append(el("time", { datetime: meta.ended }, new Date(meta.ended).toISOString().slice(0, 10)),
             el("span", {}, `${g.size} 路`), el("span", {}, result(meta.result)),
+            el("span", {}, meta.provider === "fox" ? "野狐围棋" : "OGS"),
             el("a", { href: dataDir + meta.sgf, download: meta.sgf }, "下载 SGF ↓"));
         document.title = `${meta.black} 对 ${meta.white} · 棋谱`;
         const board = byId("board"), scrub = byId("scrub"), scroll = root.querySelector(".g-scroll");
@@ -683,10 +788,81 @@
         territory.addEventListener("click", () => {
             showTerritory = !showTerritory;
             territory.setAttribute("aria-pressed", String(showTerritory));
-            board.replaceChildren(boardImage(g, i, boards, showTerritory));
+            board.replaceChildren(boardImage(g, i, boards, showTerritory, showCandidates, numberLayers, numberMode));
             paint(locked || preview.hoverPv);
         });
-        byId("overview").append(overview(meta, g, stats, jumpTo, current));
+        const numberToggle = byId("numbers"), numberLabel = byId("numbers-label");
+        const NUMBER_MODES = [["last", "仅末手"], ["all", "全部"], ["none", "无"]];
+        const drawNumbers = () => {
+            numberToggle.setAttribute("aria-pressed", String(numberMode !== "none"));
+            numberLabel.textContent = NUMBER_MODES.find(([key]) => key === numberMode)[1];
+            board.replaceChildren(boardImage(g, i, boards, showTerritory, showCandidates, numberLayers, numberMode));
+            paint(locked || preview.hoverPv);
+        };
+        numberToggle.addEventListener("click", () => {
+            const at = NUMBER_MODES.findIndex(([key]) => key === numberMode);
+            numberMode = NUMBER_MODES[(at + 1) % NUMBER_MODES.length][0];
+            drawNumbers();
+        });
+        const candToggle = byId("show-candidates");
+        candToggle.addEventListener("click", () => {
+            showCandidates = !showCandidates;
+            candToggle.setAttribute("aria-pressed", String(showCandidates));
+            board.replaceChildren(boardImage(g, i, boards, showTerritory, showCandidates, numberLayers, numberMode));
+            paint(locked || preview.hoverPv);
+        });
+        const filtersHost = byId("filters"), filterButtons = new Map();
+        for (const opt of FILTER_OPTIONS) {
+            const btn = el("button", { type: "button", class: "g-filter-pill",
+                "aria-pressed": String(opt.key === null) }, opt.label);
+            btn.addEventListener("click", () => applyFilter(null, opt.key));
+            filterButtons.set(opt.key, btn);
+            filtersHost.append(btn);
+        }
+        const sideTag = el("span", { class: "g-filter-side", hidden: "" });
+        filtersHost.append(sideTag);
+        const ov = overview(meta, stats, (color, gradeKey, list) => {
+            const already = filterColor === color && filterGrade === gradeKey;
+            applyFilter(color, gradeKey);
+            const target = already ? (list.find(e => e.i > current()) || list[0]) : list[0];
+            if (target) jumpTo(target.i);
+        });
+        byId("overview").append(ov.node);
+        function applyFilter(nextColor, nextGrade) {
+            filterColor = nextColor;
+            filterGrade = nextGrade;
+            let shown = 0;
+            for (let ply = 0; ply <= n; ++ply) {
+                const row = rows[ply];
+                if (!filterGrade && !filterColor) {
+                    row.hidden = false;
+                    shown++;
+                    continue;
+                }
+                const entry = stats.entries[ply - 1];
+                const ok = Boolean(entry)
+                    && (!filterColor || entry.color === filterColor)
+                    && (!filterGrade || entry.grade?.key === filterGrade);
+                row.hidden = !ok;
+                if (ok) shown++;
+            }
+            const empty = byId("filter-empty");
+            if (empty) empty.hidden = shown > 0;
+            for (const [key, btn] of filterButtons) {
+                const active = key === null ? !filterColor && !filterGrade : !filterColor && filterGrade === key;
+                btn.setAttribute("aria-pressed", String(active));
+            }
+            for (const { color, grade, button } of ov.badgeButtons) {
+                button.setAttribute("aria-pressed", String(filterColor === color && filterGrade === grade));
+            }
+            if (filterColor && filterGrade) {
+                const label = GRADES.find(item => item.key === filterGrade)?.label || "";
+                sideTag.textContent = `${colorName[filterColor]}方 · ${label}`;
+                sideTag.hidden = false;
+            } else {
+                sideTag.hidden = true;
+            }
+        }
         scrub.addEventListener("input", () => go(Number(scrub.value)));
         root.addEventListener("keydown", e => {
             if (e.defaultPrevented || !e.target.closest("#games-title, #games-board, #games-controls")) return;
@@ -776,12 +952,14 @@
                 const pos = g.positions?.[i], row = rows[i];
                 const desc = currentText(g, i, boards);
                 row.firstChild.firstChild.setAttribute("aria-current", "step");
-                const offset = row.offsetTop, headerHeight = byId("moves").tHead.offsetHeight;
-                // Centre the active row in the scroll box; only nudge at the edges.
-                const target = offset - headerHeight - (scroll.clientHeight - headerHeight - row.offsetHeight) / 2;
-                const max = scroll.scrollHeight - scroll.clientHeight;
-                if (Math.abs(scroll.scrollTop - clamp(target, max)) > 1) scroll.scrollTop = clamp(target, max);
-                board.replaceChildren(boardImage(g, i, boards, showTerritory));
+                if (!row.hidden && scroll.clientHeight > 0) {
+                    const offset = row.offsetTop, headerHeight = byId("moves").tHead.offsetHeight;
+                    // Centre the active row in the scroll box; only nudge at the edges.
+                    const scrollTarget = offset - headerHeight - (scroll.clientHeight - headerHeight - row.offsetHeight) / 2;
+                    const max = scroll.scrollHeight - scroll.clientHeight;
+                    if (Math.abs(scroll.scrollTop - clamp(scrollTarget, max)) > 1) scroll.scrollTop = clamp(scrollTarget, max);
+                }
+                board.replaceChildren(boardImage(g, i, boards, showTerritory, showCandidates, numberLayers, numberMode));
                 byId("current").textContent = desc;
                 byId("count").textContent = `${i} / ${n} 手`;
                 scrub.value = i;
@@ -807,24 +985,25 @@
         const signal = (request = new AbortController()).signal;
         const hash = location.hash;
         const list = ["", "#games"].includes(hash);
-        const match = /^#game\/(\d+)(?:\/(\d+))?$/.exec(hash);
+        const match = /^#game\/([1-9]\d*)(?:\/(\d+))?$/.exec(hash);
         let stage = "棋谱目录";
         try {
             if (list) {
+                root.removeAttribute("data-view");
                 root.replaceChildren(el("p", { role: "status" }, "正在读取棋谱目录……"));
                 const data = await loadIndex();
                 if (signal.aborted) return;
                 renderList();
                 return;
             }
-            const id = match && Number(match[1]);
+            const id = match && match[1];
             if (!id) { state("未找到对局", "此链接没有对应的棋谱，请返回目录重新选择。", false, true); return; }
             // Fetch the review in parallel with the index; a direct link needs both.
             const rawPromise = reviewRaw(id);
             root.replaceChildren(back(), el("p", { role: "status" }, "正在读取棋谱……"));
             await loadIndex();
             if (signal.aborted) return;
-            const meta = index.games.find(g => g.id === id);
+            const meta = index.games.find(g => String(g.id) === id);
             if (!meta) { state("未找到对局", "此链接没有对应的棋谱，请返回目录重新选择。", false, true); return; }
             lastId = meta.id;
             stage = "棋谱数据";

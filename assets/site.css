@@ -621,10 +621,11 @@ header.site-header {
     position: relative;
     width: min(var(--measure), 100%);
     margin: 0 auto;
-    padding: 2.6rem 0 0;
+    padding: 0.95rem 0;
     background: transparent;
     border: 0;
     font-size: 1rem;
+    box-sizing: border-box;
 }
 
 /* 上游为 header-elements 预留的空 header 不占空间 */
@@ -632,66 +633,88 @@ header.site-header {
     display: none;
 }
 
-/* 站名在第一行，栏目在第二行：站名与工具按钮绝对定位，
-   链接本身留在文档流里。 */
+header.site-header:not(:empty) {
+    display: flex;
+    align-items: center;
+    min-height: 3.75rem;
+}
+
+header.site-header:not(:empty).is-scrolled {
+    border-bottom: 1px solid transparent;
+}
+
+/* 单行导航：左侧 logo + 站名，右侧栏目链接与工具按钮 */
 .site-nav {
     position: relative;
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.55rem 1.5rem;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem 1.375rem;
+    width: 100%;
     margin: 0;
-    padding: 3.45rem 0 0;
+    padding: 0;
     min-height: 0;
-    font-size: 1.06rem;
-    color: var(--ink);
+    font-size: 0.98rem;
+    line-height: 1.4;
+    color: var(--ink-muted);
 }
 
-/* 让站名与栏目成为 nav 的直接子项，便于用绝对定位排第一行 */
+/* 让站名与栏目成为 nav 的直接子项，便于用 flex 与 order 控制单行/折行 */
 .site-nav-links {
     display: contents;
 }
 
+.site-nav-links a:any-link,
 .site-nav-links a,
 .site-nav-links a:link,
 .site-nav-links a:visited {
-    color: var(--ink);
-    padding: 0;
+    color: var(--ink-muted);
+    padding: 0.15rem 0;
+    font-size: inherit;
     text-decoration: none;
     letter-spacing: var(--tracking);
+    white-space: nowrap;
+    background: transparent;
+    border-radius: 0;
     transition: color 0.18s var(--ease);
 }
 
+.site-nav-links a:any-link:hover,
 .site-nav-links a:hover {
     color: var(--accent);
+    background: transparent;
 }
 
-/* 当前栏目：与参考站一致，用下划线标出 */
-.site-nav-links a[aria-current="page"] {
+/* 当前栏目：墨色加深并用下划线标出 */
+.site-nav-links a[aria-current="page"],
+.site-nav-links a[aria-current="page"]:visited {
+    color: var(--ink-strong);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.4em;
 }
 
+.site-nav-links a:any-link:focus-visible,
 .site-nav-links a:focus-visible {
     outline: 2px solid var(--accent-soft);
     outline-offset: 3px;
     border-radius: 2px;
+    background: transparent;
 }
 
-/* 首项是站名：第一行的手写体大字 */
-.site-nav-links a:first-child {
-    position: absolute;
-    top: 0;
-    left: 0;
+/* 首项是站名：左侧 logo (28px) + 站名 (1.15rem)，推开右侧栏目 */
+.site-nav-links a:first-child:any-link,
+.site-nav-links a:first-child,
+.site-nav-links a:first-child:visited {
+    position: static;
     display: inline-flex;
     align-items: center;
-    gap: 0.6rem;
-    margin: 0;
+    gap: 0.5rem;
+    margin: 0 auto 0 0;
     padding: 0;
-    font-size: 1.75rem;
+    font-size: 1.15rem;
     font-weight: 400;
-    line-height: 1.1;
+    line-height: 1.2;
     letter-spacing: 0.01em;
     color: var(--ink-strong);
     white-space: nowrap;
@@ -699,7 +722,7 @@ header.site-header {
     /* 标记尺寸的唯一来源：config.typ 的 site-logo 用内联 style 读这个
        变量。样式表缺失或过期时，内联 style 的兜底值仍然生效，图片不会
        退回 320px 原图铺满屏幕。 */
-    --site-logo-size: 2.15rem;
+    --site-logo-size: 1.75rem;
 }
 
 /* 站名前的圆形标记。圆形裁切与尺寸由 config.typ 的内联 style 给出，
@@ -727,15 +750,15 @@ html[data-theme="dark"] .site-logo {
 
 .site-nav-links a:first-child:hover {
     color: var(--ink-strong);
+    background: transparent;
 }
 
 .site-nav-tools {
-    position: absolute;
-    top: 0.15rem;
-    right: 0;
+    position: static;
     display: flex;
     align-items: center;
-    gap: 1.15rem;
+    flex-shrink: 0;
+    gap: 1rem;
     margin: 0;
     padding: 0;
     border: 0;
@@ -1354,6 +1377,41 @@ html.is-theme-transitioning::view-transition-new(root) {
    11. 响应式
    -------------------------------------------------------------------------- */
 
+@media (min-width: 1100px) {
+    body:has(#games-app[data-view="review"]) {
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+        padding-inline: 24px;
+    }
+
+    body:has(#games-app[data-view="review"]) > header.site-header:not(:empty) {
+        width: min(1520px, 100%);
+        flex: 0 0 auto;
+    }
+
+    body:has(#games-app[data-view="review"]) > article {
+        width: 100%;
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 0 0 24px;
+    }
+
+    body:has(#games-app[data-view="review"]) > article > section {
+        width: min(1520px, 100%);
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    body:has(#games-app[data-view="review"]) > footer {
+        display: none;
+    }
+}
+
 @media (max-width: 760px) {
     html {
         --tracking: 0.04em;
@@ -1363,25 +1421,42 @@ html.is-theme-transitioning::view-transition-new(root) {
         --gutter: 1.25rem;
     }
 
-    header.site-header {
+    header.site-header,
+    header.site-header:not(:empty) {
         width: 100%;
-        padding-top: 1.4rem;
+        min-height: 0;
+        padding: 0.8rem 0;
     }
 
     .site-nav {
-        padding-top: 2.9rem;
-        gap: 0.3rem 1.05rem;
-        font-size: 1rem;
+        flex-wrap: wrap;
+        gap: 0.45rem 1.05rem;
+        font-size: 0.95rem;
     }
 
-    .site-nav-links a:first-child {
+    .site-nav::after {
+        content: "";
+        flex-basis: 100%;
+        height: 0;
+        order: 2;
+    }
+
+    .site-nav-links a:first-child:any-link,
+    .site-nav-links a:first-child,
+    .site-nav-links a:first-child:visited {
+        order: 0;
         gap: 0.45rem;
-        font-size: 1.45rem;
-        --site-logo-size: 1.9rem;
+        font-size: 1.1rem;
+        --site-logo-size: 1.65rem;
     }
 
     .site-nav-tools {
-        top: 0.1rem;
+        order: 1;
+        gap: 0.9rem;
+    }
+
+    .site-nav-links a:not(:first-child) {
+        order: 3;
     }
 
     /* 窄屏没有右侧留白，目录开关会压住正文 —— 与参考站一致，直接收起 */
