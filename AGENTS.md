@@ -385,7 +385,7 @@ Import games from OGS (`select_games`, `result_label`, Rengo team membership):
 python3 tools/games_sync.py                 # first run caps at 20; later runs are incremental
 python3 tools/games_sync.py --backfill 100  # also pull older finished games
 python3 tools/games_sync.py --min-rank 5 --size 19   # every finished 5k+ game, 19×19 only
-python3 tools/games_sync.py --min-rank 5 --size 5 --size 7 --size 15 --size 17 --size 21
+python3 tools/games_sync.py --min-rank 5 --size 5 --size 7 --size 15 --size 17
 ```
 
 `--min-rank N` reads the player's own rank from each game's SGF header
@@ -395,8 +395,10 @@ square boards you list (repeatable). Bulk runs pace requests and retry 429.
 OGS writes `RU[GOE]` for Ing games; the importer rewrites it to `RU[Chinese]`
 because KataGo has no separate Ing mode. The player's side comes from the game
 record's `black`/`white` players or its rengo team lists, so a rengo game reads
-the rank from the side they actually played. sgf2gif accepts 5, 7, 13, 15, 17,
-19 and 21 point square boards; rectangular boards and 2×2 are refused.
+the rank from the side they actually played. sgf2gif accepts 5, 7, 13, 15, 17
+and 19 point square boards; KataGo itself only handles 2–19, so a 21×21 game
+cannot be analyzed and stays out of the archive. Rectangular boards and 2×2 are
+refused.
 
 Import a Fox (野狐围棋) player through the submodule's `fox-user:` batch download
 (`--download-manifest` carries per-game metadata; no separate scraper):
