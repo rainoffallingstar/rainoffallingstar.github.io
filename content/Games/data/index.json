@@ -54,7 +54,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "ee917cac874123e17d489492d84c4878ee07a21e3b614b4e0de9c14f18f228fa",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 93055034,
@@ -1098,7 +1098,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "1aa72b8602a25635f660d53fee3d834597bf93fa2187611e8df4dc034c1fcea8",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "90370282",
@@ -1116,7 +1116,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "9a71eba7e464cc20b66ca2f018e8c52c3ef28bf79fd560f7d31519559ba8b3b3",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "90370276",
@@ -1134,7 +1134,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "3cc1db9165fb3db8905043cf5f629f91ea71db66109fbe2a4ccd160f0e9a3e95",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "90368166",
@@ -1152,7 +1152,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "aa4c4272602d5e3a8af9977dbdfec886c4900045f90287554f5ac9ba93fff778",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1790520358030065731",
@@ -1926,7 +1926,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "20ef22c7d2ac7f50c29f15083d74923c676f4cd3e88bb00b7186ed8399219211",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 89341394,
@@ -2862,7 +2862,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "e7abbb38b7b12df38e66496e3fea1dcd6a335afe45f47984070a42ca38c37cd4",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "81474307",
@@ -2880,7 +2880,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "9e9d39cf65d5c15727124607ded0e6d32f6b1afb1e54900d42b998a90615e117",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "81465127",
