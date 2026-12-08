@@ -112,7 +112,9 @@ def is_allocation_failure(text: str) -> bool:
 # A Colab lease can drop its kernel websocket at any moment, often after a few
 # minutes. Checkpoints make these drops cheap to recover from, so retrying the
 # same tier beats stopping; the engine window is not the limiting factor.
-TRANSIENT_FAILURE = re.compile(r'Colab 请求超时|Colab 连接中断|HTTP 50[234]|分配服务暂时不可用')
+TRANSIENT_FAILURE = re.compile(
+    r'Colab 请求超时|Colab 连接中断|HTTP 50[234]|分配服务暂时不可用|'
+    r'从 Colab 会话列表消失|分配可能已被回收')
 
 
 def recover_action(text: str, *, attempt: int, attempts: int, progressed: bool,

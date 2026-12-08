@@ -170,6 +170,16 @@ def analyze(job: dict, work: Path) -> None:
         env, libraries, cudnn = cuda_environment(engine, work)
     else:
         env, libraries, cudnn = os.environ.copy(), '', None
+        # An extracted AppImage keeps its shared libraries in ../lib; the CUDA
+        # path adds them already, but the Eigen (CPU) build needs the same
+        # LD_LIBRARY_PATH or it fails on bundled deps such as libzip.so.4.
+        if engine.parent.name == 'bin':
+            bundled_lib = engine.parent.parent / 'lib'
+            env['LD_LIBRARY_PATH'] = ':'.join(
+                [str(bundled_lib), *filter(None, [env.get('LD_LIBRARY_PATH')])])
+        libraries = command(['ldd', str(engine)], env)
+        if 'not found' in libraries:
+            raise RuntimeError(f'KataGo CPU libraries are unavailable: {libraries}')
     version = command([str(engine), 'version'], env)
     if job['artifacts']['engine']['name'].split('-', 2)[1].removeprefix('v') not in version:
         raise ValueError('KataGo version does not match the official release')

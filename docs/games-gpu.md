@@ -27,7 +27,7 @@ python3 tools/games_colab.py --list-tiers
 | H100 | 80 GB | 128 | 128 | 2 | 8 | 1500 | 1800 |
 | CPU | — | 8 | — | 2 | 1 | 2400 | 2600 |
 
-CPU is an emergency tier with `maxVisits` capped at 200; the Eigen backend is not viable for a full backfill. Pass `--allow-cpu` to include it in degradation.
+CPU is an emergency tier with `maxVisits` capped at 200; the Eigen backend is not viable for a full backfill. Pass `--allow-cpu` to include it in degradation. The Eigen build ships as an extracted AppImage; the worker adds its bundled `usr/lib` to `LD_LIBRARY_PATH` so dependencies such as `libzip.so.4` resolve.
 
 T4 is the measured anchor (mean SM ~97% at 32/32/1). The wider presets scale concurrent positions with SM count and memory; they are starting points, so confirm the mean SM reading on a short `--no-publish` run and adjust in pairs (`--positions` with `--nn-batch`).
 
