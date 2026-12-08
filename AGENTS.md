@@ -422,7 +422,7 @@ remaining moves stay analyzable. Fetch and import run before `games_colab.py`.
 Import a Xingzhen (星阵围棋, 19x19.com) player through `xingzhen-user:CODE`:
 
 ```bash
-python3 tools/games_xingzhen.py                  # fallingstar10, every human game
+python3 tools/games_xingzhen.py                  # fallingstar10, every rated game
 python3 tools/games_xingzhen.py --limit 10       # newest 10 only
 ```
 
@@ -433,10 +433,12 @@ records omit `RU`, so `RU[chinese]` is injected (the site only offers Chinese
 rules); and the export lists move colours inverted relative to the board, so
 when the first move disagrees with the root `PL[]`/`AB[]` every move colour is
 swapped. The site's capture counts match only the swapped replay. The batch
-covers human-vs-human records (`game_type=8`); engine, uploaded, and training
-games stay out. Times are UTC+8 and converted like Fox. `tools/games_xingzhen.py`
-writes pending schema-v2 replays and merges into `index.json`
-(`provider: xingzhen`), leaving `playerId` alone.
+merges games against people (`game_type=8`) and against the Xingzhen engine
+(`game_type=0`), newest first; uploaded records and training games stay out.
+The engine side is labelled `星阵` like the player, so `playerColor` still marks
+the account's own colour. Times are UTC+8 and converted like Fox.
+`tools/games_xingzhen.py` writes pending schema-v2 replays and merges into
+`index.json` (`provider: xingzhen`), leaving `playerId` alone.
 
 Analyze and publish through Colab + KataGo:
 

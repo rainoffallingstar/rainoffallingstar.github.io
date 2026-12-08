@@ -2,12 +2,12 @@
 """Import a Xingzhen (星阵围棋, 19x19.com) player's games via sgf2gif.
 
 `sgf2gif --download-sgf --download-manifest xingzhen-user:CODE` fetches the
-player's human-vs-human records and a per-game manifest; this module turns that
-into pending Games index entries. Xingzhen identifies an account by a numeric
-user code that survives nickname changes, so the code is the source of truth.
-Run before games_colab.py.
+player's games against people and against the Xingzhen engine, plus a per-game
+manifest; this module turns that into pending Games index entries. Xingzhen
+identifies an account by a numeric user code that survives nickname changes,
+so the code is the source of truth. Run before games_colab.py.
 
-    python3 tools/games_xingzhen.py             # fallingstar10, every human game
+    python3 tools/games_xingzhen.py             # fallingstar10, every rated game
     python3 tools/games_xingzhen.py --limit 10  # newest 10 only
 """
 
@@ -33,7 +33,7 @@ XINGZHEN_TZ = timezone(timedelta(hours=8))
 
 
 def select_games(entries: list[dict], player_code: str, limit: int) -> list[dict]:
-    """Keep the player's own human games, newest first, capped at limit."""
+    """Keep the player's games against people and the engine, newest first."""
     chosen = []
     for entry in entries:
         meta = entry.get('meta') or {}

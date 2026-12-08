@@ -30,6 +30,11 @@ class Selection(unittest.TestCase):
         rows = [entry(1, provider='fox'), entry('0'), entry(9001)]
         self.assertEqual([e['meta']['gameId'] for e in select_games(rows, PLAYER, 10)], ['9001'])
 
+    def test_keeps_games_against_the_engine(self):
+        rows = [entry(81473680, black=PLAYER, white='66661100', result='B+R')]
+        rows[0]['meta']['engine'] = 'true'
+        self.assertEqual([e['meta']['gameId'] for e in select_games(rows, PLAYER, 10)], ['81473680'])
+
     def test_caps_at_limit(self):
         rows = [entry(i) for i in range(30, 24, -1)]
         self.assertEqual([e['meta']['gameId'] for e in select_games(rows, PLAYER, 3)],
