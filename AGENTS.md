@@ -284,11 +284,88 @@ Behavior:
 Section routing, slug rules and index merging are covered by
 `tests/test_sync_notion.py`; run it alongside the Games tests.
 
-## Games (OGS import and KataGo review)
+## Games (Fox, Xingzhen and OGS import, KataGo review)
 
 The Games tab is a static dashboard over `content/Games/data/`. It needs no
 server: `assets/games.js` reads `index.json`, then the selected game's replay
 JSON, and renders the board, win-rate curve, candidate list and move table.
+
+### Sync and analyse: the end-to-end loop
+
+Adding games from Fox (野狐) or Xingzhen (星阵) and analysing them follows one
+sequence. The importers only write `pending` entries, so nothing reaches the
+dashboard with a half-filled review.
+
+1. Build the review exporter once per checkout. Imports and the controller both
+   call this binary; `--binary` points them at it and `SGF2GIF` does the same
+   for the importer's internal `-review-json` call.
+
+   ```bash
+   mkdir -p tools/.cache/games-gpu
+   go -C vendor/sgf2gif build -trimpath -o "$PWD/tools/.cache/games-gpu/sgf2gif" .
+   export SGF2GIF="$PWD/tools/.cache/games-gpu/sgf2gif"
+   ```
+
+2. Download and import. Each importer fetches a window of records through
+   `sgf2gif --download-sgf`, applies its source repairs (Fox komi/colour, Xingzhen
+   rules/colour), checks a manifest, and merges new games into `index.json` as
+   `status: pending`:
+
+   ```bash
+   python3 tools/games_fox.py --binary tools/.cache/games-gpu/sgf2gif
+   python3 tools/games_xingzhen.py --binary tools/.cache/games-gpu/sgf2gif
+   ```
+
+3. Validate the queries without a GPU. This catches missing rules or komi,
+   non-alternating colours, and unrepresentable boards before quota is spent:
+
+   ```bash
+   PYTHONDONTWRITEBYTECODE=1 python3 tools/games_colab.py --prepare \
+     --sgf2gif tools/.cache/games-gpu/sgf2gif
+   ```
+
+4. Run the Colab batch. Pending games are taken in index order, analysed at the
+   chosen visits with ownership on, checkpointed locally, and published (review
+   first, then `status: ready`). A run of 8 games on a T4 at 50 visits per
+   position took a few minutes per round:
+
+   ```bash
+   PYTHONDONTWRITEBYTECODE=1 python3 tools/games_colab.py --tier T4 \
+     --max-games 8 --attempts 4 --visits 50 \
+     --analysis-seconds 3000 --wall-seconds 3600
+   ```
+
+5. Repeat until `pending` is zero, then rebuild the opening-hotspot file and
+   the site. `build.py build` regenerates `layout.json` itself; run the
+   standalone tool if you need the file before a build:
+
+   ```bash
+   python3 -c 'import json;print(sum(g["status"]=="pending" for g in json.load(open("content/Games/data/index.json"))["games"]))'
+   python3 tools/games_layout.py
+   python3 build.py build --force
+   ```
+
+A batch loop that survives partial rounds reads the pending count, runs one
+batch, commits and pushes only when the count dropped, then refreshes the
+layout. Because a failed allocation leaves checkpoints in place, the next round
+resumes instead of restarting:
+
+```bash
+pending() { python3 -c 'import json;print(sum(g["status"]=="pending" for g in json.load(open("content/Games/data/index.json"))["games"]))'; }
+while [ "$(pending)" -gt 0 ]; do
+  n=$(pending)
+  python3 tools/games_colab.py --tier T4 --max-games 8 --attempts 4 --visits 50
+  [ "$(pending)" -lt "$n" ] || break          # stop if a round made no progress
+  git add -A content/Games/data
+  git commit -m "data(games): publish KataGo analysis"
+  git push origin githubversion
+done
+```
+
+Check the result before pushing: every game `ready`, each `<id>.json` has
+`positions` of length `moves + 1` with `ownership`, and the dashboard filters
+(全部 / 野狐围棋 / 星阵 / OGS) show the new games as 已分析. See
+`docs/games-gpu.md` for tiers, degradation and recovery details.
 
 Data contract in `content/Games/data/`:
 
