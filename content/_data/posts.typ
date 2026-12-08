@@ -5,6 +5,8 @@
 //
 // 字段：date 为 YYYY-MM-DD（补零，便于按字符串排序），href 可省略末尾斜杠。
 #let posts = (
+  (date: "2026-12-08", title: "四平台同步扫描与星阵对局详析（2026-12-08）", href: "/Blog/2026-12-08-四平台同步扫描与星阵对局详析/"),
+  (date: "2026-12-08", title: "读阳明心学", href: "/Blog/2026-12-08-读阳明心学/"),
   (date: "2026-11-26", title: "在OTTER被拒稿之后", href: "/Blog/2026-11-26-在OTTER被拒稿之后/"),
   (date: "2026-10-29", title: "恍然如梦", href: "/Blog/2026-10-29-恍然如梦/"),
   (date: "2026-10-27", title: "OTTER：异种移植多组学工作流的预印本摘要", href: "/Blog/2026-10-27-OTTER-xenograft-multiomics-workflow/"),
