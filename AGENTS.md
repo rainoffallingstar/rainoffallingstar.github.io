@@ -674,6 +674,9 @@ update workflows, and this guide) are listed in the ignore file.
 - Verification: after content or build changes run `python build.py build`, and
   after style or layout changes also preview and check the changed page on
   desktop and mobile. Say what you verified.
+- Automated sync/scan results belong in the task document and task comment, not
+  in `content/Blog/`. The blog carries real content (posts, writings, game
+  reviews); do not publish process briefings as posts.
 
 ## Known traps
 
