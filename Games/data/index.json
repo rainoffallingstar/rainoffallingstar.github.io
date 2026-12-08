@@ -3,6 +3,24 @@
   "playerId": 519303,
   "games": [
     {
+      "id": "94046112",
+      "black": "fallinstar10",
+      "white": "老年123",
+      "blackId": 68917272,
+      "whiteId": 67906628,
+      "ended": "2026-12-08T09:25:45Z",
+      "result": "B+R",
+      "size": 19,
+      "moveCount": 135,
+      "review": "94046112.json",
+      "sgf": "94046112.sgf",
+      "playerColor": "black",
+      "rengo": false,
+      "provider": "xingzhen",
+      "sgfSha256": "b8e33d649a00ca6fcfdc4f1b3da440e410404cdac54198b2dd871854cc783494",
+      "status": "ready"
+    },
+    {
       "id": "1796564035030022782",
       "black": "fallinstar",
       "white": "友邻",
