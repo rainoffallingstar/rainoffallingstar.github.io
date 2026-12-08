@@ -4824,7 +4824,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "422a87541480dd783dda3154cc124ca6efde892ef372924e2092fec7498a5389",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "54927260",
@@ -4842,7 +4842,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "227fcf5830d33b69a9538181aa51f73a7d6dbbd670f015a119c145ca4bc9fec4",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "54924422",
@@ -4860,7 +4860,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "0ec6c77a054e7ef394c9cc3a10713a8df475863a32be89ebf1cf8a937f02ac79",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "54923200",
@@ -4878,7 +4878,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "11b43690a61938229af80a6db3dbe449d0c6b6c0f8dfbfdd354f634baac21df6",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "54922744",
@@ -4896,7 +4896,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "2eaefa568e22eb4ae0b3cd69b996e5f17b093168aff75d792e6799ef7df46621",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 70041635,
@@ -7200,7 +7200,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "48c0db23af78ecbaa99431ff35c4d1fc18696686e49e98599df92ba9622b2f1f",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 46954302,
