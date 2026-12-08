@@ -52,6 +52,7 @@ The working branch is `githubversion`; pushes to it deploy the site.
 │   ├── sync_notion.py       # Import publishable posts from Notion
 │   ├── games_sync.py        # Import OGS games → content/Games/data
 │   ├── games_fox.py         # Import Fox (野狐) games → content/Games/data
+│   ├── games_xingzhen.py    # Import Xingzhen (星阵) games → content/Games/data
 │   ├── games_data.py        # Compact replay JSON to schema v2 before publish
 │   ├── games_layout.py      # Precompute opening-hotspot stats → data/layout.json
 │   ├── games_colab.py       # Colab/KataGo batch controller + publish
@@ -63,6 +64,7 @@ The working branch is `githubversion`; pushes to it deploy the site.
 ├── tests/
 │   ├── test_games_sync.py   # OGS import unit tests
 │   ├── test_games_fox.py    # Fox import unit tests
+│   ├── test_games_xingzhen.py # Xingzhen import unit tests
 │   ├── test_games_data.py   # Replay compaction contract
 │   ├── test_games_layout.py # Opening-hotspot summary unit tests
 │   ├── test_sync_notion.py  # Notion sync routing/index unit tests
@@ -292,11 +294,12 @@ Data contract in `content/Games/data/`:
 
 - `index.json` — `schemaVersion: 1`, `playerId`, and `games[]`. Each game has
   `id`, names, `result`, `size`, `ended`, `review` (`<id>.json`), `sgf`
-  (`<id>.sgf`), `status` (`ready` | `pending`), `provider` (`ogs` | `fox`),
+  (`<id>.sgf`), `status` (`ready` | `pending`), `provider` (`ogs` | `fox` | `xingzhen`),
   plus `sgfSha256`, `moveCount`, `playerColor`, `rengo`. `id` is an integer for
-  OGS and a 19-digit string for Fox (`chessid` exceeds `Number.MAX_SAFE_INTEGER`,
-  so it stays a string end to end). `ended` is UTC for both sources; `playerId`
-  stays the OGS account id even after Fox games join the same list.
+  OGS and Xingzhen, and a 19-digit string for Fox (`chessid` exceeds
+  `Number.MAX_SAFE_INTEGER`, so it stays a string end to end). `ended` is UTC for
+  every source; `playerId` stays the OGS account id even after Fox and Xingzhen
+  games join the same list.
 - `<id>.sgf` — raw SGF. `<id>.json` — replay, `schemaVersion: 2`. It keeps
   `initialBoard` and `moves[].point`; the client replays captures to draw every
   position, so there is no per-move board snapshot. `positions` is `N+1`
@@ -318,7 +321,7 @@ Data contract in `content/Games/data/`:
 The index page is a two-column layout at 1100px and wider: the list column is
 700px, the opening-hotspot card is a sticky right rail (`top: 80px`, 320–360px,
 `#DC2626` ramp, 全部 / 执黑 / 执白 tabs). Below 1100px it stacks and the card
-caps at `26rem`. The list carries filter pills (全部 / 野狐围棋 / OGS / 仅看胜局),
+caps at `26rem`. The list carries filter pills (全部 / 野狐围棋 / 星阵 / OGS / 仅看胜局),
 an overall win-rate bar, per-game 胜/负 seals, sticky `YYYY · N 局` year headers,
 and `日期 · 平台 · N 手` metadata; rows hover with a warm card wash and a 4px
 shift. The user's own name gets `.g-player.is-self`.
@@ -415,6 +418,25 @@ merges into `index.json` (`provider: fox`). It leaves `playerId` alone so a
 later OGS sync still passes its account check. A rare Fox record repeats a
 colour mid-game; the importer trims the SGF at the first repeated colour so the
 remaining moves stay analyzable. Fetch and import run before `games_colab.py`.
+
+Import a Xingzhen (星阵围棋, 19x19.com) player through `xingzhen-user:CODE`:
+
+```bash
+python3 tools/games_xingzhen.py                  # fallingstar10, every human game
+python3 tools/games_xingzhen.py --limit 10       # newest 10 only
+```
+
+The code is the numeric account id from the player's profile (`68917272` for
+fallingstar10); it survives nickname changes, and the public API has no
+nickname lookup. `sgf2gif` repairs each export at the download boundary: older
+records omit `RU`, so `RU[chinese]` is injected (the site only offers Chinese
+rules); and the export lists move colours inverted relative to the board, so
+when the first move disagrees with the root `PL[]`/`AB[]` every move colour is
+swapped. The site's capture counts match only the swapped replay. The batch
+covers human-vs-human records (`game_type=8`); engine, uploaded, and training
+games stay out. Times are UTC+8 and converted like Fox. `tools/games_xingzhen.py`
+writes pending schema-v2 replays and merges into `index.json`
+(`provider: xingzhen`), leaving `playerId` alone.
 
 Analyze and publish through Colab + KataGo:
 

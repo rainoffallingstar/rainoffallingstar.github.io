@@ -513,7 +513,8 @@
         const games = [...index.games].sort((a, b) => Date.parse(b.ended) - Date.parse(a.ended)
             || (String(a.id) < String(b.id) ? 1 : -1));
         const foxCount = games.filter(g => g.provider === "fox").length;
-        const ogsCount = games.length - foxCount;
+        const xingzhenCount = games.filter(g => g.provider === "xingzhen").length;
+        const ogsCount = games.length - foxCount - xingzhenCount;
         let wins = 0, losses = 0;
         for (const g of games) {
             const o = gameOutcome(g);
@@ -522,6 +523,7 @@
         }
         const sourceItems = [];
         if (foxCount) sourceItems.push(el("span", {}, `野狐围棋 ${foxCount}`));
+        if (xingzhenCount) sourceItems.push(el("span", {}, `星阵 ${xingzhenCount}`));
         if (ogsCount) sourceItems.push(el("span", {}, `OGS ${ogsCount}`));
         if (ogsCount && index.playerId != null) sourceItems.push(el("span", {}, `玩家 ${index.playerId}`));
         const sources = el("span", { class: "g-sources" }, ...sourceItems);
@@ -531,6 +533,7 @@
         const sourceSpecs = [
             [null, `全部 (${games.length})`],
             ["fox", `野狐围棋 (${foxCount})`],
+            ["xingzhen", `星阵 (${xingzhenCount})`],
             ["ogs", `OGS (${ogsCount})`],
         ];
         for (const [key, label] of sourceSpecs) {
@@ -573,7 +576,8 @@
         function drawRows() {
             const filtered = games.filter(g => {
                 if (listSource === "fox" && g.provider !== "fox") return false;
-                if (listSource === "ogs" && g.provider === "fox") return false;
+                if (listSource === "xingzhen" && g.provider !== "xingzhen") return false;
+                if (listSource === "ogs" && !["ogs", undefined].includes(g.provider)) return false;
                 if (listWinsOnly && gameOutcome(g) !== "win") return false;
                 return true;
             });
@@ -588,7 +592,7 @@
             for (const [yr, items] of byYear) {
                 const list = el("ul", { class: "g-index", "aria-label": `${yr} 年对局` });
                 for (const { g, date } of items) {
-                    const platform = g.provider === "fox" ? "野狐" : "OGS";
+                    const platform = g.provider === "fox" ? "野狐" : g.provider === "xingzhen" ? "星阵" : "OGS";
                     const hasMoves = Number.isInteger(g.moveCount);
                     const rowMeta = hasMoves ? `${platform} · ${g.moveCount} 手` : platform;
                     const stateLabel = g.status === "ready" ? "已分析" : "待分析";
@@ -1179,7 +1183,7 @@
         const downloadLink = el("a", { href: dataDir + meta.sgf, download: meta.sgf }, "下载 SGF ↓");
         byId("meta").append(el("time", { datetime: meta.ended }, new Date(meta.ended).toISOString().slice(0, 10)),
             el("span", {}, `${g.size} 路`), el("span", {}, result(meta.result)),
-            el("span", {}, meta.provider === "fox" ? "野狐围棋" : "OGS"),
+            el("span", {}, meta.provider === "fox" ? "野狐围棋" : meta.provider === "xingzhen" ? "星阵围棋" : "OGS"),
             downloadLink);
         document.title = `${meta.black} 对 ${meta.white} · 棋谱`;
         const board = byId("board"), scrub = byId("scrub"), scroll = root.querySelector(".g-scroll");
