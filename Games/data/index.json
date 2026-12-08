@@ -2898,7 +2898,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "25f5d55545a7684e27118883f6ca02def0b601c64a5f3d24cda2f6a17d424bdd",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "81464565",
@@ -2916,7 +2916,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "c16e102df922483057c866b088afb12362d20b6787da07f0e04a534c6e11b268",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "81461728",
@@ -2934,7 +2934,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "af4aecaf75047681c766b78f4ad96faa94162f315759647b3af8a1db008baa17",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 86840446,
@@ -3078,7 +3078,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "79ad89986af7c3e2634446a52052f2d69805bb8978da65d81286d60c0abd05e4",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 84504895,
@@ -3114,7 +3114,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "eec6eae698fc70df3fe7732b73354ef734124f611561c60bf7ddee093518a918",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "1775580126030044750",
@@ -4374,7 +4374,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "597bc4acb93736a11b42a10e72159678301939b33463e5e9c84130fec31d150a",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": 75647662,
@@ -4788,7 +4788,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "fcacbbf022ee4312cff4598e910187adba118517f57015f71d596ae8d588d64d",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "54973370",
@@ -4806,7 +4806,7 @@
       "rengo": false,
       "provider": "xingzhen",
       "sgfSha256": "05429e3eee7fcd21cb6d21870038f4f3ec05e2c670bf043a22cae5b71b6b5960",
-      "status": "pending"
+      "status": "ready"
     },
     {
       "id": "54961208",
