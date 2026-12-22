@@ -59,6 +59,8 @@ The main command takes up to `--max-games` pending games from `content/Games/dat
 
 The resolver checks the [GitHub latest formal release](https://api.github.com/repos/lightvector/KataGo/releases/latest) and the [official kata1 training catalog sorted by publication time](https://katagotraining.org/api/networks/?format=json&ordering=-created_at) on every invocation. It verifies the engine archive and weights in the GPU runtime against the official SHA-256 digests and sizes. Run `python3 tools/games_colab.py --resolve --verify-artifacts` to download and independently check both files locally. The CUDA asset selector currently uses Linux x64 with CUDA 12.8 and cuDNN 9.8. Update the selector if a future formal release changes its supported CUDA builds.
 
+The official CUDA 12.8 build needs `libcublas.so.12`, `libnvrtc.so.12` and `libcudart.so.12`. Colab images are not pinned and may only ship CUDA 13 libraries (`libcublas.so.13`, `libnvrtc.so.13`). When the bundled libraries fail the `ldd`/cuDNN probe, the worker installs pinned `nvidia-cudnn-cu12==9.8.0.87`, `nvidia-cublas-cu12==12.8.4.1`, `nvidia-cuda-nvrtc-cu12==12.8.93` and `nvidia-cuda-runtime-cu12==12.8.90` wheels into the job's temporary directory and prepends their `lib` directories to `LD_LIBRARY_PATH`. Bump those pins only together with the engine asset's CUDA version.
+
 ## Measurement and retries
 
 The controller keeps the run alive inside Colab's own kernel. Colab reclaims a runtime when the notebook kernel is idle, even if the GPU is busy, and a reclaimed allocation can make a reconnect start a fresh CPU-only machine. Four guards prevent that:

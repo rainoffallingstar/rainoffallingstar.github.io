@@ -38,6 +38,7 @@
 - **SM 利用率**：`nvidia-smi dmon -s u` 的启动窗口样本不代表稳态，统计时丢弃开始后 1 秒内的样本，并忽略非数字行。T4 在 32/32/1 下实测约 97%，是其余等级的基准锚点。
 - **运行信息校验**：GPU 端回报的配置 SHA-256、分析输入 SHA-256、引擎二进制 SHA-256 必须与控制端一致；官方引擎与权重的字节数和 SHA-256 必须匹配官网。任何一项不符就中止，不安装、不发布。
 - **检查点复用**：官方产物或分析设置变化会产生新指纹，旧检查点不会被误用。完整检查点可在后续调用中直接导出发布，无需再申请 GPU。
+- **Colab 镜像升级到 CUDA 13 会使官方 CUDA 12.8 构建起不来**：2026-12-22 实测 Colab 只带 `libcublas.so.13` / `libnvrtc.so.13`，`ldd` 找不到 `libcublas.so.12` 等，探测直接失败并报 “KataGo CUDA libraries are unavailable or cuDNN is older than 9.8”。worker 在探测失败时会安装固定版本的 `nvidia-cudnn-cu12==9.8.0.87`、`nvidia-cublas-cu12==12.8.4.1`、`nvidia-cuda-nvrtc-cu12==12.8.93`、`nvidia-cuda-runtime-cu12==12.8.90` 到任务临时目录并加入 `LD_LIBRARY_PATH`；换引擎资产时要同步改这些版本号。
 - **发布是两次原子写**：先原子写入评审 JSON，再单独原子翻转索引状态为 `ready`。两步之间中断，重跑同一命令即可完成发布。已有且内容不同的完整评审会拒绝覆盖。
 
 ## 博客构建

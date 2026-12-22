@@ -24,7 +24,17 @@ import zipfile
 
 PREFIX = 'GAMES_GPU '
 READY = 'Started, ready to begin handling requests'
-CUDNN_PACKAGE = 'nvidia-cudnn-cu12==9.8.0.87'
+# KataGo's official Linux build targets CUDA 12.8 / cuDNN 9.8. A Colab image
+# that has moved to CUDA 13 only ships libcublas.so.13 / libnvrtc.so.13, so the
+# CUDA 12 runtime libraries are installed alongside cuDNN when the bundled
+# libraries cannot satisfy `ldd`.
+CUDNN_PATH = 'nvidia-cudnn-cu12==9.8.0.87'
+CUDA_PACKAGES = (
+    CUDNN_PATH,
+    'nvidia-cublas-cu12==12.8.4.1',
+    'nvidia-cuda-nvrtc-cu12==12.8.93',
+    'nvidia-cuda-runtime-cu12==12.8.90',
+)
 OUTPUT_LOCK = threading.Lock()
 
 
@@ -139,10 +149,11 @@ def cuda_environment(engine: Path, work: Path) -> tuple[dict, str, int]:
     resolved = probe(bundled)
     if resolved is None:
         target = work / 'cuda-dependencies'
-        emit('INFO', 'Installing pinned cuDNN 9.8 wheel')
+        emit('INFO', 'Installing pinned CUDA 12 / cuDNN 9.8 wheels')
         command([sys.executable, '-m', 'pip', 'install', '--disable-pip-version-check', '--no-deps',
-                 '--target', str(target), CUDNN_PACKAGE], limit=150)
-        resolved = probe([target / 'nvidia/cudnn/lib', *bundled])
+                 '--target', str(target), *CUDA_PACKAGES], limit=300)
+        pinned = sorted(target.glob('nvidia/*/lib'))
+        resolved = probe([*pinned, *bundled])
     if resolved is None:
         raise RuntimeError('KataGo CUDA libraries are unavailable or cuDNN is older than 9.8')
     return resolved
