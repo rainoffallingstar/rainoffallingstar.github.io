@@ -3,6 +3,24 @@
   "playerId": 519303,
   "games": [
     {
+      "id": "1798377817030022368",
+      "black": "fallinstar",
+      "white": "鱼大王6106",
+      "blackId": 27747677,
+      "whiteId": 533528243,
+      "ended": "2026-12-27T13:52:42Z",
+      "result": "W+R",
+      "size": 19,
+      "moveCount": 231,
+      "review": "1798377817030022368.json",
+      "sgf": "1798377817030022368.sgf",
+      "playerColor": "black",
+      "rengo": false,
+      "provider": "fox",
+      "sgfSha256": "4df241abf73ce9823a857f05c0389c49d5461bd6b8c9e7773f0ac7b49a23cffd",
+      "status": "ready"
+    },
+    {
       "id": "1798119151030022111",
       "black": "阿米008",
       "white": "fallinstar",
